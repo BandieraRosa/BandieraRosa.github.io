@@ -1,0 +1,33 @@
+---
+import '../styles/fonts-subcutis.css';
+import '../styles/tokens.css';
+import '../styles/typography.css';
+import '../styles/layout.css';
+import '../styles/effects.css';
+
+interface Props {
+  title?: string;
+}
+
+const { title = 'SUBCUTIS // VERIFY' } = Astro.props;
+---
+
+<!doctype html>
+<html lang="zh-CN" data-theme="subcutis">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title}</title>
+  </head>
+  <body class="subcutis-shell" data-pagefind-ignore="all">
+    <div class="surface-grain" aria-hidden="true"></div>
+
+    <main id="subcutis-app">
+      <slot />
+    </main>
+
+    <script src="../components/subcutis/VaultApp.ts"></script>
+  </body>
+</html>
