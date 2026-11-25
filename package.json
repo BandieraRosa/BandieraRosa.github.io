@@ -1,0 +1,49 @@
+{
+  "name": "bandiera",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && node scripts/build-search.mjs && node scripts/verify-dist.mjs",
+    "preview": "astro preview",
+    "check": "astro check",
+    "prepare:artwork": "node scripts/prepare-artwork.mjs",
+    "encrypt:subcutis": "node scripts/encrypt-subcutis.mjs",
+    "test:crypto": "node --test tests/crypto/*.test.mjs",
+    "test:e2e": "npx playwright test",
+    "verify": "node scripts/verify-dist.mjs"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^4.3.14",
+    "@astrojs/rss": "^4.0.19",
+    "@astrojs/sitemap": "^3.7.6",
+    "@fontsource/cormorant-garamond": "^5.3.0",
+    "@fontsource/instrument-serif": "^5.3.0",
+    "@fontsource/inter": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/noto-sans-sc": "^5.3.1",
+    "@fontsource/noto-serif-sc": "^5.3.1",
+    "@fontsource/source-serif-4": "^5.3.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^5.18.2",
+    "katex": "^0.19.1",
+    "marked": "^18.3.0",
+    "rehype-katex": "^7.0.1",
+    "remark-math": "^6.0.0",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.6",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^22.15.0",
+    "pagefind": "^1.6.0",
+    "playwright": "^1.65.1",
+    "sharp": "^0.35.5",
+    "typescript": "^5.9.3"
+  }
+}
