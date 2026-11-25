@@ -1,0 +1,64 @@
+<div
+  id="search-modal"
+  class="fixed inset-0 z-[110] bg-black/75 p-4 md:p-10 flex items-start justify-center"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="search-modal-title"
+  hidden
+  data-pagefind-ignore="all"
+>
+  <div class="w-full max-w-2xl border border-[var(--border-hairline)] bg-[var(--bg-primary)] text-[var(--text-primary)] p-5 md:p-7 flex flex-col gap-4 mt-8">
+    <div class="flex items-center justify-between gap-4 border-b border-[var(--border-hairline)] pb-3">
+      <div class="flex items-center gap-3">
+        <h2 id="search-modal-title" class="font-mono-meta uppercase m-0" lang="en">
+          SEARCH ARCHIVE
+        </h2>
+        <span class="font-mono-meta text-xs text-[var(--text-muted)]" lang="en">CMD / CTRL + K</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="/search" class="font-mono-meta text-xs underline" lang="en">FULL PAGE</a>
+        <button
+          type="button"
+          id="search-modal-close"
+          class="btn-outline min-h-[36px] px-3 py-1 text-xs"
+          aria-label="关闭搜索弹窗"
+          lang="en"
+        >
+          ESC
+        </button>
+      </div>
+    </div>
+
+    <div class="flex gap-2">
+      <label for="search-modal-input" class="sr-only">输入关键词检索公开文章与项目</label>
+      <input
+        id="search-modal-input"
+        type="search"
+        placeholder="检索中文、英文或技术标签…"
+        autocomplete="off"
+        class="w-full min-h-[44px] px-3 py-2 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] font-sans text-sm"
+      />
+      <button
+        type="button"
+        id="search-modal-clear"
+        class="btn-outline min-h-[44px] px-3 text-xs shrink-0"
+        lang="en"
+      >
+        CLEAR
+      </button>
+    </div>
+
+    <div
+      id="search-modal-status"
+      class="font-mono-meta text-xs text-[var(--text-muted)]"
+      aria-live="polite"
+    >
+      输入关键词开始检索公开内容。
+    </div>
+
+    <ul
+      id="search-modal-results"
+      class="list-none m-0 p-0 max-h-[55vh] overflow-y-auto divide-y divide-[var(--border-hairline)]"
+    ></ul>
+  </div>
+</div>

@@ -1,0 +1,139 @@
+@import "tailwindcss";
+
+:root,
+:root[data-theme="day"] {
+  --bg-primary: #F9F5ED;
+  --bg-surface: #FFF8EF;
+  --bg-code: #EEE6DB;
+  --text-primary: #221A17;
+  --text-muted: #75665D;
+  --border-hairline: #D8CCC0;
+  --accent-idle: #C72D20;
+  --accent-hot: #8F1D14;
+  --accent-text: #C72D20;
+  --art-stroke: #C72D20;
+  --focus-ring: #8F1D14;
+  --button-solid-bg: #C72D20;
+  --button-solid-text: #FFF8EF;
+  --button-solid-hover: #8F1D14;
+  --header-bg: #F9F5ED;
+  --header-text: #221A17;
+  --header-border: #D8CCC0;
+  --dropdown-bg: #C72D20;
+  --dropdown-text: #FFF8EF;
+  --dropdown-border: rgba(255, 248, 239, 0.35);
+  --radius: 0px;
+}
+
+:root[data-theme="day"] [data-palette="vermilion"] {
+  --bg-primary: #C72D20;
+  --bg-surface: #8F1D14;
+  --text-primary: #FFF8EF;
+  --text-muted: #FFF8EF;
+  --border-hairline: rgba(255, 248, 239, 0.40);
+  --accent-idle: #FFF8EF;
+  --accent-hot: #FFF8EF;
+  --accent-text: #FFF8EF;
+  --art-stroke: #FFF8EF;
+  --focus-ring: #FFF8EF;
+  --button-solid-bg: #FFF8EF;
+  --button-solid-text: #8F1D14;
+  --button-solid-hover: #F9F5ED;
+}
+
+:root[data-theme="day"] [data-palette="ivory"] {
+  --bg-primary: #FFF8EF;
+  --bg-surface: #F9F5ED;
+  --text-primary: #221A17;
+  --text-muted: #75665D;
+  --border-hairline: #D8CCC0;
+  --accent-idle: #C72D20;
+  --accent-hot: #8F1D14;
+  --accent-text: #C72D20;
+  --art-stroke: #C72D20;
+  --focus-ring: #8F1D14;
+}
+
+:root[data-theme="night"] {
+  --bg-primary: #0D0C0B;
+  --bg-surface: #171514;
+  --bg-code: #171514;
+  --text-primary: #DBD6CE;
+  --text-muted: #8C857C;
+  --border-hairline: #262321;
+  --accent-idle: #7A1F18;
+  --accent-hot: #C83E26;
+  --accent-text: #E08677;
+  --art-stroke: #D8D3CA;
+  --focus-ring: #DBD6CE;
+  --button-solid-bg: #DBD6CE;
+  --button-solid-text: #0D0C0B;
+  --button-solid-hover: #7A1F18;
+  --header-bg: #0D0C0B;
+  --header-text: #DBD6CE;
+  --header-border: #262321;
+  --dropdown-bg: #3D100C;
+  --dropdown-text: #DBD6CE;
+  --dropdown-border: #7A1F18;
+  --radius: 0px;
+}
+
+:root[data-theme="night"] [data-palette="vermilion"],
+:root[data-theme="night"] [data-palette="ivory"] {
+  --bg-primary: #0D0C0B;
+  --bg-surface: #171514;
+  --text-primary: #DBD6CE;
+  --text-muted: #8C857C;
+  --border-hairline: #262321;
+  --accent-idle: #7A1F18;
+  --accent-hot: #C83E26;
+  --accent-text: #E08677;
+  --art-stroke: #D8D3CA;
+  --focus-ring: #DBD6CE;
+  --button-solid-bg: #DBD6CE;
+  --button-solid-text: #0D0C0B;
+}
+
+:root[data-theme="subcutis"] {
+  --bg-primary: #070606;
+  --bg-surface: #140908;
+  --bg-code: #140908;
+  --text-primary: #EBE6DF;
+  --text-muted: #A77E76;
+  --border-hairline: #4A1813;
+  --accent-idle: #C83E26;
+  --accent-hot: #E83B22;
+  --accent-text: #E28A7C;
+  --art-stroke: #EBE6DF;
+  --focus-ring: #EBE6DF;
+  --button-solid-bg: #9B2418;
+  --button-solid-text: #EBE6DF;
+  --radius: 0px;
+}
+
+:root {
+  --font-display: 'Instrument Serif', 'Cormorant Garamond', Georgia, serif;
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  --font-sans: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: 'Source Serif 4', 'Noto Serif SC', Georgia, serif;
+
+  --container-max: 1440px;
+  --gutter-desktop: 24px;
+  --gutter-tablet: 20px;
+  --gutter-mobile: 16px;
+  --nav-height: 72px;
+  --section-space: clamp(64px, 7vw, 112px);
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --nav-height: 64px;
+  }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --nav-height: 56px;
+  }
+}

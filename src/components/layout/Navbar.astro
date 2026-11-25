@@ -1,0 +1,156 @@
+---
+import { siteConfig } from '../../config/site';
+import ThemeToggle from './ThemeToggle.astro';
+
+interface Props {
+  currentPath: string;
+}
+
+const { currentPath } = Astro.props;
+const normPath = currentPath.replace(/\/+$/, '') || '/';
+const isProjects = normPath === '/projects' || normPath.startsWith('/projects/');
+const isBlog = normPath === '/blog' || normPath.startsWith('/blog/');
+const isArchive = normPath === '/archive';
+---
+
+<header class="site-header" id="top">
+  <div class="site-container site-header-inner">
+    <a href="/" class="brand-wordmark" lang="en" aria-current={normPath === '/' ? 'page' : undefined}>
+      {siteConfig.brand}
+    </a>
+
+    <nav class="nav-desktop" aria-label="主导航">
+      <a
+        href="/projects"
+        class="nav-item-link"
+        lang="en"
+        aria-current={isProjects ? 'page' : undefined}
+      >
+        PROJECTS
+      </a>
+
+      <div class="nav-dropdown-wrapper" data-writing-dropdown>
+        <div class="inline-flex items-center gap-1">
+          <a
+            href="/blog"
+            class="nav-item-link"
+            lang="en"
+            aria-current={isBlog ? 'page' : undefined}
+          >
+            WRITING
+          </a>
+          <button
+            type="button"
+            class="nav-item-button min-w-[32px] justify-center px-2 js-dropdown-trigger"
+            aria-expanded="false"
+            aria-controls="writing-mega-dropdown"
+            aria-label="展开 WRITING 分类菜单"
+          >
+            <span aria-hidden="true">▾</span>
+          </button>
+        </div>
+
+        <div
+          id="writing-mega-dropdown"
+          class="nav-mega-dropdown"
+          role="region"
+          aria-label="写作分类导航"
+          hidden
+        >
+          <a href="/blog" class="nav-mega-link" lang="en">
+            <span>ALL WRITING</span>
+            <span aria-hidden="true">→</span>
+          </a>
+          <a href="/blog?category=tech" class="nav-mega-link" lang="en">
+            <span>TECH NOTES</span>
+            <span aria-hidden="true">→</span>
+          </a>
+          <a href="/blog?category=essay" class="nav-mega-link" lang="en">
+            <span>ESSAYS</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+
+      <a
+        href="/archive"
+        class="nav-item-link"
+        lang="en"
+        aria-current={isArchive ? 'page' : undefined}
+      >
+        ARCHIVE
+      </a>
+
+      <a
+        href="/search"
+        class="nav-item-link js-open-search"
+        aria-haspopup="dialog"
+        aria-controls="search-modal"
+        lang="en"
+      >
+        SEARCH
+      </a>
+
+      <ThemeToggle idSuffix="desktop" />
+
+      <a href="/#contact" class="nav-item-link nav-contact-cta" lang="en">
+        CONTACT
+      </a>
+    </nav>
+
+    <div class="nav-mobile-controls">
+      <a
+        href="/search"
+        class="nav-item-link js-open-search"
+        aria-haspopup="dialog"
+        aria-controls="search-modal"
+        lang="en"
+      >
+        SEARCH
+      </a>
+      <ThemeToggle idSuffix="mobile" />
+      <button
+        type="button"
+        id="mobile-menu-toggle"
+        class="nav-item-button"
+        aria-expanded="false"
+        aria-controls="mobile-nav-drawer"
+        aria-label="打开导航菜单"
+        lang="en"
+      >
+        MENU
+      </button>
+    </div>
+  </div>
+
+  <nav
+    id="mobile-nav-drawer"
+    class="mobile-drawer"
+    aria-label="移动端主导航"
+    hidden
+  >
+    <ul class="list-none m-0 p-0 flex flex-col gap-3">
+      <li class="border-b border-[var(--border-hairline)] pb-3">
+        <a href="/projects" class="nav-item-link text-base" lang="en">PROJECTS</a>
+      </li>
+      <li class="border-b border-[var(--border-hairline)] pb-3 flex flex-col gap-2">
+        <a href="/blog" class="nav-item-link text-base" lang="en">WRITING — ALL</a>
+        <div class="flex gap-4 pl-3">
+          <a href="/blog?category=tech" class="nav-item-link text-xs" lang="en">TECH NOTES</a>
+          <a href="/blog?category=essay" class="nav-item-link text-xs" lang="en">ESSAYS</a>
+        </div>
+      </li>
+      <li class="border-b border-[var(--border-hairline)] pb-3">
+        <a href="/archive" class="nav-item-link text-base" lang="en">ARCHIVE</a>
+      </li>
+      <li class="border-b border-[var(--border-hairline)] pb-3">
+        <a href="/search" class="nav-item-link text-base" lang="en">SEARCH</a>
+      </li>
+      <li>
+        <a href="/#contact" class="nav-item-link text-base js-mobile-close-on-click" lang="en">
+          CONTACT
+        </a>
+      </li>
+    </ul>
+  </nav>
+</header>

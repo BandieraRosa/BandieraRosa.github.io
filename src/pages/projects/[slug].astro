@@ -1,0 +1,114 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getPublishedProjects } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const projects = await getPublishedProjects();
+  return projects.map((project) => ({
+    params: { slug: project.id },
+    props: { project },
+  }));
+}
+
+const { project } = Astro.props;
+const { Content } = await render(project);
+---
+
+<BaseLayout title={`${project.data.title} — Bandiera`} description={project.data.summary}>
+  <article class="section-band border-b-0" data-pagefind-body>
+    <div class="site-container">
+      <header class="border-b border-[var(--border-hairline)] pb-8 mb-10">
+        <div class="flex flex-wrap items-center gap-3 font-mono-meta text-xs text-[var(--text-muted)] mb-4">
+          <a href="/projects" class="no-underline hover:underline text-[var(--text-primary)]" lang="en">
+            ← PROJECTS
+          </a>
+          <span aria-hidden="true">/</span>
+          <span>NO. {String(project.data.order).padStart(2, '0')}</span>
+          <span aria-hidden="true">/</span>
+          <span>{project.data.role}</span>
+        </div>
+
+        <h1 class="m-0 text-3xl md:text-5xl font-semibold font-zh-heading">
+          {project.data.title}
+        </h1>
+
+        <p class="mt-4 mb-0 text-base md:text-lg text-[var(--text-muted)] max-w-3xl leading-relaxed">
+          {project.data.summary}
+        </p>
+
+        <div class="mt-6 flex flex-wrap items-center justify-between gap-4">
+          <ul class="list-none m-0 p-0 flex flex-wrap gap-2" aria-label="项目技术栈">
+            {project.data.stack.map((tech) => (
+              <li class="font-mono-meta text-xs px-2.5 py-1 border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+                {tech}
+              </li>
+            ))}
+          </ul>
+
+          <div class="flex flex-wrap gap-3">
+            {project.data.repoUrl && (
+              <a
+                href={project.data.repoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-outline min-h-[40px] px-4 py-1.5 text-xs"
+                lang="en"
+              >
+                REPOSITORY ↗
+              </a>
+            )}
+            {project.data.demoUrl && (
+              <a
+                href={project.data.demoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-solid min-h-[40px] px-4 py-1.5 text-xs"
+                lang="en"
+              >
+                LIVE DEMO ↗
+              </a>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {project.data.image && (
+        <figure class="m-0 mb-10 border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+          <img
+            src={project.data.image}
+            alt={project.data.imageAlt || project.data.title}
+            width="1200"
+            height="675"
+            class="block w-full h-auto max-h-[540px] object-cover"
+          />
+          {project.data.imageCaption && (
+            <figcaption class="px-4 py-2.5 border-t border-[var(--border-hairline)] font-mono-meta text-xs text-[var(--text-muted)]">
+              {project.data.imageCaption}
+            </figcaption>
+          )}
+        </figure>
+      )}
+
+      {project.data.metrics.length > 0 && (
+        <section class="mb-10 border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5" aria-label="关键工程指标">
+          <p class="font-mono-meta uppercase text-xs text-[var(--accent-text)] m-0 mb-3" lang="en">
+            KEY OUTCOMES
+          </p>
+          <ul class="list-none m-0 p-0 grid grid-cols-1 md:grid-cols-2 gap-2.5 text-sm">
+            {project.data.metrics.map((metric) => (
+              <li class="flex gap-2">
+                <span aria-hidden="true" class="text-[var(--accent-text)]">—</span>
+                <span>{metric}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div class="prose-tech">
+        <Content />
+      </div>
+    </div>
+  </article>
+</BaseLayout>

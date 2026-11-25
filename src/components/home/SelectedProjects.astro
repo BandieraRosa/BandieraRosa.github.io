@@ -1,0 +1,115 @@
+---
+import type { ProjectEntry } from '../../lib/content';
+
+interface Props {
+  projects: ProjectEntry[];
+}
+
+const { projects } = Astro.props;
+const featured = projects.filter((p) => p.data.featured).slice(0, 4);
+---
+
+<section
+  id="projects"
+  class="section-band"
+  data-anchor-section="projects"
+  aria-labelledby="projects-heading"
+>
+  <div class="site-container">
+    <div class="section-header-row">
+      <div>
+        <p class="font-mono-meta uppercase m-0 text-[var(--accent-text)]" lang="en">
+          01 / SELECTED PROJECTS
+        </p>
+        <h2 id="projects-heading" class="section-heading-display" lang="en">
+          Selected works.
+        </h2>
+      </div>
+      <a href="/projects" class="btn-outline" lang="en">
+        VIEW ALL PROJECTS →
+      </a>
+    </div>
+
+    {featured.length === 0 ? (
+      <p class="text-[var(--text-muted)] m-0">暂无精选项目，稍后补充。</p>
+    ) : (
+      <div class="projects-grid">
+        {featured.map((project, idx) => (
+          <article class="project-card" data-magnetic-zone>
+            <div class="magnetic-visual-inner flex flex-col gap-4">
+              {project.data.image && (
+                <figure class="m-0 border border-[var(--border-hairline)] bg-[var(--bg-primary)] overflow-hidden">
+                  <img
+                    src={project.data.image}
+                    alt={project.data.imageAlt || project.data.title}
+                    loading="lazy"
+                    decoding="async"
+                    width="800"
+                    height="450"
+                    class="block w-full aspect-[16/9] object-cover"
+                  />
+                </figure>
+              )}
+
+              <div class="flex items-center justify-between gap-2 font-mono-meta text-xs text-[var(--text-muted)]">
+                <span class="text-[var(--accent-text)]" lang="en">
+                  {String(project.data.order || idx + 1).padStart(2, '0')}
+                </span>
+                <span>{project.data.role}</span>
+              </div>
+
+              <div>
+                <h3 class="m-0 text-xl font-semibold leading-snug">
+                  <a
+                    href={`/projects/${project.id}`}
+                    class="no-underline hover:underline text-[var(--text-primary)]"
+                  >
+                    {project.data.title}
+                  </a>
+                </h3>
+                <p class="mt-2 mb-0 text-sm text-[var(--text-muted)] leading-relaxed">
+                  {project.data.summary}
+                </p>
+              </div>
+
+              {project.data.metrics.length > 0 && (
+                <ul class="list-none m-0 p-0 flex flex-col gap-1 text-xs border-l-2 border-[var(--border-hairline)] pl-3">
+                  {project.data.metrics.map((m) => (
+                    <li>{m}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border-hairline)]">
+              <ul class="list-none m-0 p-0 flex flex-wrap gap-1.5" aria-label="技术栈">
+                {project.data.stack.map((tech) => (
+                  <li class="font-mono-meta text-xs px-2 py-0.5 border border-[var(--border-hairline)] text-[var(--text-muted)]">
+                    {tech}
+                  </li>
+                ))}
+              </ul>
+
+              <div class="flex items-center gap-3 font-mono-meta text-xs">
+                <a href={`/projects/${project.id}`} class="underline underline-offset-4 text-[var(--text-primary)]" lang="en">
+                  CASE STUDY →
+                </a>
+                {project.data.repoUrl && (
+                  <a
+                    href={project.data.repoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline underline-offset-4 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    lang="en"
+                  >
+                    REPO ↗
+                  </a>
+                )}
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    )}
+  </div>
+</section>

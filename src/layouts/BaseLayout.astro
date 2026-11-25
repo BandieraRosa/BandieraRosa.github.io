@@ -1,0 +1,94 @@
+---
+import '../styles/fonts-public.css';
+import '../styles/tokens.css';
+import '../styles/typography.css';
+import '../styles/layout.css';
+import '../styles/effects.css';
+
+import Navbar from '../components/layout/Navbar.astro';
+import Footer from '../components/layout/Footer.astro';
+import SearchModal from '../components/blog/SearchModal.astro';
+import { siteConfig } from '../config/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  ogType?: 'website' | 'article';
+  bodyClass?: string;
+  noindex?: boolean;
+}
+
+const {
+  title = siteConfig.title,
+  description = siteConfig.description,
+  ogType = 'website',
+  bodyClass = '',
+  noindex = false,
+} = Astro.props;
+
+const canonicalUrl = new URL(Astro.url.pathname, siteConfig.siteUrl).toString();
+const cfBeaconToken = siteConfig.analytics.cloudflareBeaconToken;
+---
+
+<!doctype html>
+<html lang="zh-CN" data-theme="day">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="alternate" type="application/rss+xml" title={siteConfig.brand} href="/rss.xml" />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+
+    <!-- 首屏绘制前同步完成主题判定，避免 FOUC -->
+    <script is:inline>
+      (function () {
+        var theme = null;
+        try {
+          var saved = localStorage.getItem('bandiera-theme');
+          if (saved === 'day' || saved === 'night') {
+            theme = saved;
+          }
+        } catch (e) {}
+        if (!theme) {
+          try {
+            theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day';
+          } catch (e) {
+            theme = 'day';
+          }
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+
+    {cfBeaconToken && (
+      <script
+        defer
+        src="https://static.cloudflareinsights.com/beacon.min.js"
+        data-cf-beacon={JSON.stringify({ token: cfBeaconToken })}
+      ></script>
+    )}
+  </head>
+  <body class={bodyClass}>
+    <div class="surface-grain" aria-hidden="true"></div>
+    <a class="skip-link" href="#main-content" lang="en">SKIP TO CONTENT</a>
+
+    <Navbar currentPath={Astro.url.pathname} />
+
+    <main id="main-content">
+      <slot />
+    </main>
+
+    <Footer />
+    <SearchModal />
+
+    <script src="../scripts/public-shell.ts"></script>
+  </body>
+</html>

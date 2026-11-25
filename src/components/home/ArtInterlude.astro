@@ -1,0 +1,32 @@
+---
+import IxionPlate from '../artwork/IxionPlate.astro';
+---
+
+<section
+  id="interlude"
+  class="section-band interlude-section"
+  data-palette="ivory"
+  data-anchor-section="interlude"
+  aria-labelledby="interlude-heading"
+>
+  <div class="site-container">
+    <div class="interlude-grid">
+      <div class="flex flex-col gap-4">
+        <p class="font-mono-meta uppercase m-0 text-[var(--accent-text)]" lang="en">
+          PLATE II · IXION / 1588
+        </p>
+        <h2 id="interlude-heading" class="section-heading-display italic" lang="en">
+          And the wheel turns.
+        </h2>
+        <p class="m-0 text-sm text-[var(--text-muted)] leading-relaxed max-w-md">
+          Hendrick Goltzius after Cornelis Cornelisz van Haarlem, <em>Ixion, from “The Four Disgracers”</em>, 1588.
+          The Metropolitan Museum of Art, 53.601.338(65), Public Domain.
+        </p>
+      </div>
+
+      <div>
+        <IxionPlate />
+      </div>
+    </div>
+  </div>
+</section>

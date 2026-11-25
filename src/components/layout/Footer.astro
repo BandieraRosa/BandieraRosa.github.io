@@ -1,0 +1,89 @@
+---
+import { artworks } from '../../config/artworks';
+import { siteConfig } from '../../config/site';
+---
+
+<footer
+  id="contact"
+  class="section-band"
+  data-palette="vermilion"
+  data-anchor-section="contact"
+  aria-labelledby="contact-heading"
+>
+  <div class="site-container">
+    <div class="flex flex-col gap-10">
+      <div class="flex flex-wrap items-baseline justify-between gap-4 border-b border-[var(--border-hairline)] pb-6">
+        <div>
+          <p class="font-mono-meta uppercase m-0" lang="en">04 / CONTACT &amp; FOOTER</p>
+          <h2 id="contact-heading" class="section-heading-display" lang="en">
+            Correspondence.
+          </h2>
+        </div>
+
+        <a href="#top" class="btn-outline" lang="en">BACK TO TOP ↑</a>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+        <div class="flex flex-col gap-4">
+          <p class="font-mono-meta uppercase m-0" lang="en">DIRECT CHANNELS</p>
+          <div class="flex flex-wrap items-center gap-3">
+            <a
+              href={`mailto:${siteConfig.contact.email}`}
+              class="font-mono-meta text-base underline underline-offset-4"
+            >
+              {siteConfig.contact.email}
+            </a>
+            <button
+              type="button"
+              class="btn-outline min-h-[36px] px-3 py-1 text-xs js-copy-email"
+              data-copy-text={siteConfig.contact.email}
+              aria-live="polite"
+              lang="en"
+            >
+              COPY
+            </button>
+          </div>
+          <p class="text-xs font-mono-meta m-0 hidden js-copy-fallback-hint" role="status"></p>
+          <div>
+            <a
+              href={siteConfig.contact.githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-mono-meta underline underline-offset-4"
+            >
+              GitHub · {siteConfig.contact.githubLabel} ↗
+            </a>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2 text-xs leading-relaxed">
+          <p class="font-mono-meta uppercase m-0" lang="en">ARTWORK PROVENANCE</p>
+          <p class="m-0">
+            Day plates:
+            <a href={artworks.icarus.sourceUrl} target="_blank" rel="noopener noreferrer" class="underline">
+              <em>Icarus</em> ({artworks.icarus.date}, {artworks.icarus.accessionNumber})
+            </a>
+            &amp;
+            <a href={artworks.ixion.sourceUrl} target="_blank" rel="noopener noreferrer" class="underline">
+              <em>Ixion</em> ({artworks.ixion.date}, {artworks.ixion.accessionNumber})
+            </a>, Hendrick Goltzius, {artworks.icarus.collection}, Public Domain.
+          </p>
+          <p class="m-0">
+            Night plate:
+            <a href={artworks.laocoon.sourceUrl} target="_blank" rel="noopener noreferrer" class="underline">
+              <em>Laocoön</em> ({artworks.laocoon.date}, {artworks.laocoon.accessionNumber})
+            </a>, {artworks.laocoon.artist}, {artworks.laocoon.collection}, Public Domain.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-hairline)] pt-5 text-xs font-mono-meta">
+        <span>© {new Date().getFullYear()} {siteConfig.contact.copyrightOwner}</span>
+        <span class="art-day-only" lang="en">BANDIERA — PUBLIC ARCHIVE</span>
+        <span class="art-night-only italic font-display text-base" lang="en">
+          Worn too close to the skin.
+        </span>
+      </div>
+    </div>
+  </div>
+</footer>

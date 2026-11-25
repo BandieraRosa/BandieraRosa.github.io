@@ -1,0 +1,74 @@
+---
+import { siteConfig } from '../../config/site';
+import IcarusPlate from '../artwork/IcarusPlate.astro';
+import NightEngraving from '../artwork/NightEngraving.astro';
+---
+
+<section
+  id="hero"
+  class="hero-section"
+  data-palette="vermilion"
+  data-anchor-section="hero"
+  aria-labelledby="hero-title"
+>
+  <div class="vermilion-hero-grain" aria-hidden="true"></div>
+
+  <div class="site-container">
+    <div class="hero-grid">
+      <div class="hero-copy-col">
+        <div>
+          <p class="font-mono-meta uppercase m-0" lang="en">
+            {siteConfig.hero.eyebrow}
+          </p>
+
+          <h1 id="hero-title" class="hero-title font-display" lang="en">
+            <span class="block">{siteConfig.hero.headlineLines[0]}</span>
+            <span class="block">{siteConfig.hero.headlineLines[1]}</span>
+            <span class="block hero-title-italic">{siteConfig.hero.headlineLines[2]}</span>
+          </h1>
+
+          <div class="max-w-lg flex flex-col gap-2.5 mt-4">
+            <p class="m-0 text-base md:text-lg font-medium leading-snug">
+              {siteConfig.hero.identityLine}
+            </p>
+            <p class="m-0 text-sm md:text-base leading-relaxed">
+              {siteConfig.hero.technicalFocus}
+            </p>
+          </div>
+
+          <div class="hero-cta-row mt-7">
+            <a href="/projects" class="btn-solid" lang="en">
+              VIEW PROJECTS
+            </a>
+            <a href="/blog" class="btn-outline" lang="en">
+              READ WRITING
+            </a>
+          </div>
+        </div>
+
+        <aside class="hero-terminal-card" aria-label="终端身份摘要">
+          <div class="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2 mb-2 text-xs text-[var(--text-muted)]">
+            <span>{siteConfig.hero.nightTerminalPrompt}</span>
+            <span lang="en">NIGHT // SECOND SKIN</span>
+          </div>
+          <p class="m-0 text-[var(--text-primary)]">{siteConfig.whoami.handle} — {siteConfig.whoami.role}</p>
+          <p class="m-0 mt-1 text-xs text-[var(--text-muted)]">
+            LOC: {siteConfig.whoami.location}
+          </p>
+          <p class="m-0 mt-1 text-xs text-[var(--text-muted)]">
+            STACK: {siteConfig.whoami.focus.join(' · ')}
+          </p>
+        </aside>
+      </div>
+
+      <div class="hero-art-col">
+        <div class="w-full art-day-only">
+          <IcarusPlate />
+        </div>
+        <div class="w-full art-night-only">
+          <NightEngraving />
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

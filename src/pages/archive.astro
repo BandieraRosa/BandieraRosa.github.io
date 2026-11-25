@@ -1,0 +1,79 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { formatDateDot, getPublishedPosts, type PublicPostEntry } from '../lib/content';
+
+const posts = await getPublishedPosts();
+
+const grouped = new Map<number, PublicPostEntry[]>();
+for (const post of posts) {
+  const year = post.data.pubDate.getUTCFullYear();
+  const list = grouped.get(year) || [];
+  list.push(post);
+  grouped.set(year, list);
+}
+const years = Array.from(grouped.entries()).sort((a, b) => b[0] - a[0]);
+---
+
+<BaseLayout title="Archive — Bandiera" description="按年份倒序排列的公开技术笔记与随笔时间索引。">
+  <section class="section-band border-b-0" data-pagefind-body>
+    <div class="site-container">
+      <header class="section-header-row">
+        <div>
+          <p class="font-mono-meta uppercase m-0 text-[var(--accent-text)]" lang="en">
+            CHRONOLOGICAL INDEX
+          </p>
+          <h1 class="section-heading-display" lang="en">Archive.</h1>
+        </div>
+        <span class="font-mono-meta text-xs text-[var(--text-muted)]" lang="en">
+          {posts.length} TOTAL ENTRIES
+        </span>
+      </header>
+
+      {years.length === 0 ? (
+        <p class="text-[var(--text-muted)] m-0">暂无归档文章。</p>
+      ) : (
+        <div class="flex flex-col gap-12">
+          {years.map(([year, entries]) => (
+            <section aria-labelledby={`year-${year}`}>
+              <h2
+                id={`year-${year}`}
+                class="font-display text-3xl md:text-4xl m-0 pb-3 border-b border-[var(--border-hairline)]"
+              >
+                {year}
+              </h2>
+              <div>
+                {entries.map((entry) => (
+                  <article class="writing-row">
+                    <time
+                      class="font-mono-meta text-xs text-[var(--text-muted)]"
+                      datetime={entry.data.pubDate.toISOString()}
+                    >
+                      {formatDateDot(entry.data.pubDate)}
+                    </time>
+                    <span
+                      class="font-mono-meta text-xs uppercase px-1.5 py-0.5 border border-[var(--border-hairline)] w-fit"
+                      lang="en"
+                    >
+                      {entry.data.category}
+                    </span>
+                    <h3 class="m-0 text-base font-medium leading-snug break-words">
+                      <a
+                        href={`/blog/${entry.id}`}
+                        class="no-underline hover:underline text-[var(--text-primary)]"
+                      >
+                        {entry.data.title}
+                      </a>
+                    </h3>
+                    <span class="font-mono-meta text-xs text-[var(--text-muted)]">
+                      {entry.data.tags.slice(0, 2).map((t) => `#${t}`).join(' ')}
+                    </span>
+                  </article>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+    </div>
+  </section>
+</BaseLayout>

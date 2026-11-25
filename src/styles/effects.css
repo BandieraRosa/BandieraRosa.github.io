@@ -1,0 +1,177 @@
+/* 纹理层（不参与命中测试与布局） */
+.surface-grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  background-repeat: repeat;
+  background-size: 128px 128px;
+}
+
+:root[data-theme="day"] .surface-grain {
+  opacity: 0;
+}
+
+:root[data-theme="night"] .surface-grain {
+  background-image: url('/assets/engravings/grain-texture.png');
+  opacity: 0.035;
+}
+
+:root[data-theme="subcutis"] .surface-grain {
+  background-image: url('/assets/engravings/grain-texture.png');
+  opacity: 0.06;
+}
+
+.vermilion-hero-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url('/assets/engravings/grain-texture.png');
+  background-repeat: repeat;
+  background-size: 128px 128px;
+  opacity: 0.018;
+  display: none;
+}
+
+:root[data-theme="day"] [data-palette="vermilion"] .vermilion-hero-grain {
+  display: block;
+}
+
+/* 日间近乎静止交互 */
+:root[data-theme="day"] a,
+:root[data-theme="day"] button,
+:root[data-theme="day"] .project-card {
+  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+
+:root[data-theme="day"] .site-header a,
+:root[data-theme="day"] .site-header button {
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+:root[data-theme="day"] .project-card:hover {
+  border-color: var(--accent-idle);
+}
+
+/* 切换主题瞬间禁止色值过渡，避免文字与卡片中途停留在低对比灰阶 */
+html.is-theme-switching *,
+html.is-theme-switching *::before,
+html.is-theme-switching *::after {
+  transition: none !important;
+}
+
+/* 夜间：克制的 Thermal Hover (650ms cubic-bezier(0.22, 1, 0.36, 1)) */
+:root[data-theme="night"] a,
+:root[data-theme="night"] button {
+  transition:
+    text-decoration-color 650ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 650ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-theme="night"] .project-card,
+:root[data-theme="night"] .writing-row {
+  transition:
+    border-color 650ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-theme="night"] .project-card:hover,
+:root[data-theme="night"] .writing-row:hover {
+  border-color: var(--accent-hot);
+  box-shadow: inset 0 -1px 0 0 rgba(200, 62, 38, 0.55);
+}
+
+:root[data-theme="night"] .nav-item-link:hover,
+:root[data-theme="night"] .prose-tech a:hover,
+:root[data-theme="night"] .prose-essay a:hover {
+  text-decoration-color: var(--accent-hot);
+}
+
+/* 夜间可选 Magnetic Tear（仅视觉层，不移动交互命中区） */
+.magnetic-visual-inner {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 隐藏热区 */
+.hidden-hotspot {
+  position: absolute;
+  cursor: default;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 44px;
+  min-height: 44px;
+  z-index: 12;
+}
+
+.hidden-hotspot:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  background-color: rgba(255, 248, 239, 0.14);
+}
+
+/* 门禁 180ms 局部切分转场 */
+@keyframes suture-shear {
+  0% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  45% {
+    opacity: 0.72;
+    transform: translateX(-4px);
+  }
+  100% {
+    opacity: 0.2;
+    transform: translateX(6px);
+  }
+}
+
+.is-hotspot-shearing {
+  animation: suture-shear 180ms linear forwards;
+}
+
+/* Subcutis 短暂标题切入通道分离（不超过 2px，不持续） */
+@keyframes subcutis-title-enter {
+  0% {
+    text-shadow: -2px 0 #C83E26, 2px 0 #EBE6DF;
+    opacity: 0.65;
+  }
+  100% {
+    text-shadow: 0 0 transparent;
+    opacity: 1;
+  }
+}
+
+.subcutis-title-enter {
+  animation: subcutis-title-enter 220ms ease-out 1;
+}
+
+/* 切后台瞬间遮挡私密正文 */
+.subcutis-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background-color: #070606;
+  color: #EBE6DF;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+}
+
+.subcutis-veil[hidden] {
+  display: none;
+}
+
+/* 减弱动态效果强制降级 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

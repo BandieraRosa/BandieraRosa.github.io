@@ -1,0 +1,20 @@
+---
+interface Props {
+  idSuffix?: string;
+}
+
+const { idSuffix = 'desktop' } = Astro.props;
+---
+
+<button
+  type="button"
+  id={`theme-toggle-${idSuffix}`}
+  class="nav-item-button js-theme-toggle"
+  aria-label="DAY / NIGHT 切换日间或夜间主题"
+  aria-pressed="false"
+  lang="en"
+>
+  <span class="js-theme-label-day">DAY</span>
+  <span aria-hidden="true">/</span>
+  <span class="js-theme-label-night">NIGHT</span>
+</button>

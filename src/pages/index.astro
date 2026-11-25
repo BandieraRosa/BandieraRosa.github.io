@@ -1,0 +1,27 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Hero from '../components/home/Hero.astro';
+import SelectedProjects from '../components/home/SelectedProjects.astro';
+import Experience from '../components/home/Experience.astro';
+import RecentWriting from '../components/home/RecentWriting.astro';
+import ArtInterlude from '../components/home/ArtInterlude.astro';
+import { siteConfig } from '../config/site';
+import { getPublishedPosts, getPublishedProjects } from '../lib/content';
+
+const [projects, posts] = await Promise.all([
+  getPublishedProjects(),
+  getPublishedPosts(),
+]);
+
+const recentPosts = posts.slice(0, siteConfig.writingHomeLimit);
+---
+
+<BaseLayout bodyClass="is-home-hero-visible">
+  <div data-pagefind-body>
+    <Hero />
+    <SelectedProjects projects={projects} />
+    <Experience />
+    <RecentWriting posts={recentPosts} />
+    <ArtInterlude />
+  </div>
+</BaseLayout>

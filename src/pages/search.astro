@@ -1,0 +1,136 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Search — Bandiera" description="Bandiera 全站公开内容静态全文检索。">
+  <section class="section-band border-b-0" data-pagefind-ignore="all">
+    <div class="site-container max-w-3xl">
+      <header class="section-header-row">
+        <div>
+          <p class="font-mono-meta uppercase m-0 text-[var(--accent-text)]" lang="en">
+            STATIC FULL-TEXT SEARCH
+          </p>
+          <h1 class="section-heading-display" lang="en">Search.</h1>
+        </div>
+      </header>
+
+      <noscript>
+        <div class="mb-6 p-4 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-sm">
+          全站静态全文检索依赖浏览器启用 JavaScript（由本地 Pagefind 索引驱动）。请启用 JavaScript 后重试，或直接浏览
+          <a href="/archive" class="underline">时间归档</a> 与 <a href="/blog" class="underline">文章索引</a>。
+        </div>
+      </noscript>
+
+      <form id="page-search-form" class="flex gap-2 mb-4" role="search">
+        <label for="page-search-input" class="sr-only">搜索公开文章与项目</label>
+        <input
+          id="page-search-input"
+          type="search"
+          name="q"
+          placeholder="输入中文词组、单字、英文术语或标签…"
+          autocomplete="off"
+          class="w-full min-h-[44px] px-3.5 py-2 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] text-base"
+        />
+        <button type="submit" class="btn-solid px-5 shrink-0" lang="en">
+          SEARCH
+        </button>
+        <button type="button" id="page-search-clear" class="btn-outline px-4 shrink-0" lang="en">
+          CLEAR
+        </button>
+      </form>
+
+      <p id="page-search-status" class="font-mono-meta text-xs text-[var(--text-muted)] mb-6" aria-live="polite">
+        输入关键词检索公开文章与项目。
+      </p>
+
+      <ul
+        id="page-search-results"
+        class="list-none m-0 p-0 divide-y divide-[var(--border-hairline)] border-t border-[var(--border-hairline)]"
+      ></ul>
+    </div>
+  </section>
+
+  <script>
+    import { runArchiveSearch } from '../lib/pagefind-client';
+
+    const form = document.getElementById('page-search-form') as HTMLFormElement | null;
+    const input = document.getElementById('page-search-input') as HTMLInputElement | null;
+    const clearBtn = document.getElementById('page-search-clear') as HTMLButtonElement | null;
+    const statusEl = document.getElementById('page-search-status');
+    const resultsEl = document.getElementById('page-search-results');
+
+    let seq = 0;
+
+    async function performSearch(raw: string, updateHistory = true) {
+      if (!statusEl || !resultsEl) return;
+      const query = raw.trim();
+      if (updateHistory) {
+        const nextUrl = query
+          ? `${window.location.pathname}?q=${encodeURIComponent(query)}`
+          : window.location.pathname;
+        window.history.replaceState(null, '', nextUrl);
+      }
+
+      if (!query) {
+        resultsEl.innerHTML = '';
+        statusEl.textContent = '输入关键词检索公开文章与项目。';
+        return;
+      }
+
+      const id = ++seq;
+      statusEl.textContent = 'SEARCHING...';
+      try {
+        const items = await runArchiveSearch(query, 25);
+        if (id !== seq) return;
+        resultsEl.innerHTML = '';
+        if (items.length === 0) {
+          statusEl.textContent = 'NO RESULTS — 未找到匹配的公开文章或项目。';
+          return;
+        }
+        statusEl.textContent = `找到 ${items.length} 条匹配结果`;
+        for (const item of items) {
+          const li = document.createElement('li');
+          li.className = 'py-4';
+          const a = document.createElement('a');
+          a.href = item.url;
+          a.className = 'block no-underline text-[var(--text-primary)] hover:underline';
+          const title = document.createElement('h2');
+          title.className = 'm-0 mb-1.5 text-lg font-medium';
+          title.textContent = item.title;
+          const excerpt = document.createElement('p');
+          excerpt.className = 'm-0 text-sm text-[var(--text-muted)] leading-relaxed';
+          excerpt.innerHTML = item.excerptHtml;
+          a.append(title, excerpt);
+          li.appendChild(a);
+          resultsEl.appendChild(li);
+        }
+      } catch {
+        if (id !== seq) return;
+        resultsEl.innerHTML = '';
+        statusEl.textContent = '无法加载静态搜索索引（请确认已执行构建并生成 /pagefind/）。';
+      }
+    }
+
+    form?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      if (input) performSearch(input.value, true);
+    });
+
+    input?.addEventListener('input', () => {
+      performSearch(input.value, true);
+    });
+
+    clearBtn?.addEventListener('click', () => {
+      if (!input) return;
+      input.value = '';
+      performSearch('', true);
+      input.focus();
+    });
+
+    const initialQ = new URLSearchParams(window.location.search).get('q') || '';
+    if (initialQ && input) {
+      input.value = initialQ;
+      performSearch(initialQ, false);
+    }
+  </script>
+</BaseLayout>

@@ -1,0 +1,133 @@
+---
+import { formatDateDot, type PublicPostEntry } from '../../lib/content';
+
+interface Props {
+  posts: PublicPostEntry[];
+}
+
+const { posts } = Astro.props;
+---
+
+<section
+  id="writing"
+  class="section-band"
+  data-anchor-section="writing"
+  aria-labelledby="writing-heading"
+>
+  <div class="site-container">
+    <div class="section-header-row">
+      <div>
+        <p class="font-mono-meta uppercase m-0 text-[var(--accent-text)]" lang="en">
+          03 / WRITING
+        </p>
+        <h2 id="writing-heading" class="section-heading-display" lang="en">
+          Notes &amp; essays.
+        </h2>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2" role="group" aria-label="筛选文章分类">
+        <button
+          type="button"
+          class="btn-solid min-h-[38px] px-3 py-1 text-xs js-home-filter"
+          data-filter="all"
+          aria-pressed="true"
+          lang="en"
+        >
+          ALL
+        </button>
+        <button
+          type="button"
+          class="btn-outline min-h-[38px] px-3 py-1 text-xs js-home-filter"
+          data-filter="tech"
+          aria-pressed="false"
+          lang="en"
+        >
+          TECH
+        </button>
+        <button
+          type="button"
+          class="btn-outline min-h-[38px] px-3 py-1 text-xs js-home-filter"
+          data-filter="essay"
+          aria-pressed="false"
+          lang="en"
+        >
+          ESSAY
+        </button>
+      </div>
+    </div>
+
+    <div id="home-writing-list">
+      {posts.map((post) => (
+        <article class="writing-row js-home-writing-item" data-category={post.data.category}>
+          <time class="font-mono-meta text-xs text-[var(--text-muted)]" datetime={post.data.pubDate.toISOString()}>
+            {formatDateDot(post.data.pubDate)}
+          </time>
+          <span class="font-mono-meta text-xs uppercase px-1.5 py-0.5 border border-[var(--border-hairline)] w-fit" lang="en">
+            {post.data.category}
+          </span>
+          <div class="min-w-0">
+            <h3 class="m-0 text-base font-medium leading-snug break-words">
+              <a
+                href={`/blog/${post.id}`}
+                class="no-underline hover:underline text-[var(--text-primary)]"
+              >
+                {post.data.title}
+              </a>
+            </h3>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            {post.data.tags.slice(0, 3).map((tag) => (
+              <span class="font-mono-meta text-xs text-[var(--text-muted)]">#{tag}</span>
+            ))}
+          </div>
+        </article>
+      ))}
+    </div>
+
+    <div id="home-writing-empty" class="hidden py-8 border-y border-[var(--border-hairline)]" role="status">
+      <p class="m-0 mb-3 text-sm text-[var(--text-muted)]">当前分类暂无公开文章。</p>
+      <button type="button" id="home-writing-reset" class="btn-outline min-h-[38px] px-3 text-xs" lang="en">
+        RETURN TO ALL
+      </button>
+    </div>
+
+    <div class="mt-8">
+      <a href="/blog" class="btn-outline" lang="en">
+        VIEW ALL POSTS →
+      </a>
+    </div>
+  </div>
+</section>
+
+<script>
+  const filterBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.js-home-filter'));
+  const items = Array.from(document.querySelectorAll<HTMLElement>('.js-home-writing-item'));
+  const emptyBox = document.getElementById('home-writing-empty');
+  const resetBtn = document.getElementById('home-writing-reset');
+
+  function applyHomeFilter(cat: string) {
+    let visibleCount = 0;
+    items.forEach((item) => {
+      const match = cat === 'all' || item.dataset.category === cat;
+      item.style.display = match ? '' : 'none';
+      if (match) visibleCount++;
+    });
+
+    filterBtns.forEach((btn) => {
+      const active = btn.dataset.filter === cat;
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      btn.classList.toggle('btn-solid', active);
+      btn.classList.toggle('btn-outline', !active);
+    });
+
+    if (emptyBox) {
+      emptyBox.classList.toggle('hidden', visibleCount > 0);
+    }
+  }
+
+  filterBtns.forEach((btn) => {
+    btn.addEventListener('click', () => applyHomeFilter(btn.dataset.filter || 'all'));
+  });
+
+  resetBtn?.addEventListener('click', () => applyHomeFilter('all'));
+</script>

@@ -1,0 +1,301 @@
+html {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--text-primary);
+  background-color: var(--bg-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  overflow-x: clip;
+}
+
+/* 绝对直角规则 */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border-radius: var(--radius);
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  line-height: 0.96;
+  font-weight: 400;
+}
+
+.font-ui {
+  font-family: var(--font-ui);
+}
+
+.font-mono-meta {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+}
+
+.font-zh-heading {
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+  line-height: 1.25;
+  text-transform: none;
+}
+
+.font-zh-heading-serif {
+  font-family: var(--font-serif);
+  letter-spacing: 0;
+  line-height: 1.28;
+  text-transform: none;
+}
+
+:root[data-theme="day"] .essay-article-title {
+  color: #C72D20;
+}
+
+/* 公开技术文章正文排版 */
+.prose-tech {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.8;
+  width: 100%;
+  min-width: 0;
+  max-width: min(100%, 760px);
+  color: var(--text-primary);
+}
+
+/* 公开随笔正文排版 */
+.prose-essay {
+  font-family: var(--font-serif);
+  font-size: 1.09rem;
+  line-height: 1.92;
+  width: 100%;
+  min-width: 0;
+  max-width: min(100%, 640px);
+  color: var(--text-primary);
+}
+
+.prose-essay p + p {
+  margin-top: 1.55em;
+}
+
+/* Subcutis 私密阅读正文排版 */
+.prose-subcutis {
+  font-family: var(--font-serif);
+  font-size: 1.08rem;
+  line-height: 1.92;
+  width: 100%;
+  min-width: 0;
+  max-width: min(100%, 64ch);
+  color: var(--text-primary);
+}
+
+.prose-subcutis p + p {
+  margin-top: 1.5em;
+}
+
+.prose-tech h2,
+.prose-essay h2,
+.prose-subcutis h2 {
+  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+  line-height: 1.3;
+  margin-top: 2.3em;
+  margin-bottom: 0.75em;
+  font-weight: 600;
+  scroll-margin-top: calc(var(--nav-height) + 28px);
+}
+
+.prose-tech h3,
+.prose-essay h3,
+.prose-subcutis h3 {
+  font-size: clamp(1.12rem, 1.8vw, 1.35rem);
+  line-height: 1.35;
+  margin-top: 1.8em;
+  margin-bottom: 0.6em;
+  font-weight: 600;
+  scroll-margin-top: calc(var(--nav-height) + 28px);
+}
+
+.prose-tech p,
+.prose-essay p,
+.prose-subcutis p {
+  margin-top: 0;
+  margin-bottom: 1.25em;
+  overflow-wrap: break-word;
+}
+
+.prose-tech ul,
+.prose-essay ul,
+.prose-subcutis ul {
+  list-style-type: disc;
+  margin: 1.1em 0 1.4em;
+  padding-left: 1.45em;
+}
+
+.prose-tech ol,
+.prose-essay ol,
+.prose-subcutis ol {
+  list-style-type: decimal;
+  margin: 1.1em 0 1.4em;
+  padding-left: 1.45em;
+}
+
+.prose-tech li + li,
+.prose-essay li + li,
+.prose-subcutis li + li {
+  margin-top: 0.4em;
+}
+
+.prose-tech blockquote,
+.prose-essay blockquote,
+.prose-subcutis blockquote {
+  margin: 1.5em 0;
+  padding: 0.25em 0 0.25em 1.25em;
+  border-left: 2px solid var(--accent-idle);
+  color: var(--text-muted);
+}
+
+.prose-tech a,
+.prose-essay a,
+.prose-subcutis a {
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+:root[data-theme="day"] .prose-tech a,
+:root[data-theme="day"] .prose-essay a {
+  color: var(--accent-idle);
+}
+
+:root[data-theme="night"] .prose-tech a:hover,
+:root[data-theme="night"] .prose-essay a:hover,
+:root[data-theme="subcutis"] .prose-subcutis a:hover {
+  text-decoration-color: var(--accent-hot);
+}
+
+.prose-tech hr,
+.prose-essay hr,
+.prose-subcutis hr {
+  border: 0;
+  border-top: 1px solid var(--border-hairline);
+  margin: 2.2em 0;
+}
+
+.prose-tech table,
+.prose-essay table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.6em 0;
+  font-size: 0.92rem;
+  display: block;
+  overflow-x: auto;
+}
+
+.prose-tech th,
+.prose-tech td,
+.prose-essay th,
+.prose-essay td {
+  border: 1px solid var(--border-hairline);
+  padding: 0.6em 0.85em;
+  text-align: left;
+}
+
+.prose-tech th,
+.prose-essay th {
+  background: var(--bg-surface);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.prose-tech :not(pre) > code,
+.prose-essay :not(pre) > code,
+.prose-subcutis :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background-color: var(--bg-code);
+  border: 1px solid var(--border-hairline);
+  padding: 0.12em 0.38em;
+}
+
+/* 代码块与复制栏 */
+.code-block-wrapper {
+  margin: 1.6em 0;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-code);
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.code-block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.45rem 0.85rem;
+  border-bottom: 1px solid var(--border-hairline);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  background: var(--bg-surface);
+}
+
+.code-block-wrapper pre.astro-code {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  line-height: 1.6;
+  background-color: transparent !important;
+}
+
+.prose-subcutis pre {
+  margin: 1.5em 0;
+  padding: 1rem 1.1rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  line-height: 1.6;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+}
+
+/* Shiki 日/夜双色主题映射 */
+:root[data-theme="day"] .astro-code,
+:root[data-theme="day"] .astro-code span {
+  color: var(--shiki-light) !important;
+  background-color: transparent !important;
+}
+
+:root[data-theme="night"] .astro-code,
+:root[data-theme="night"] .astro-code span {
+  color: var(--shiki-dark) !important;
+  background-color: transparent !important;
+}
+
+/* KaTeX 宽公式容器独立横向滚动，不撑破页面 */
+.katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.65rem 0;
+  margin: 1.25em 0;
+}
+
+.prose-tech img,
+.prose-essay img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  border: 1px solid var(--border-hairline);
+}

@@ -1,0 +1,35 @@
+---
+import { artworks } from '../../config/artworks';
+import HiddenHotspot from './HiddenHotspot.astro';
+
+const meta = artworks.laocoon;
+---
+
+<figure class="m-0 w-full max-w-[520px] mx-auto" data-art-stage="laocoon" data-magnetic-zone>
+  <div class="relative border border-[var(--border-hairline)] bg-[#0D0C0B] overflow-hidden magnetic-visual-inner">
+    <img
+      src="/assets/engravings/laocoon-night-960.webp"
+      srcset="/assets/engravings/laocoon-night-640.webp 640w, /assets/engravings/laocoon-night-960.webp 960w, /assets/engravings/laocoon-night-1280.webp 1280w"
+      sizes="(max-width: 960px) 92vw, 42vw"
+      width="1280"
+      height="1581"
+      alt={meta.alt}
+      loading="eager"
+      decoding="async"
+      class="block w-full h-auto"
+    />
+
+    {meta.desktopHotspot && meta.mobileHotspot && (
+      <HiddenHotspot
+        id="laocoon"
+        desktop={meta.desktopHotspot}
+        mobile={meta.mobileHotspot}
+      />
+    )}
+  </div>
+
+  <figcaption class="mt-3 flex flex-wrap items-center justify-between gap-2 font-mono-meta text-xs text-[var(--text-muted)]">
+    <span lang="en">{meta.captionShort}</span>
+    <span>MARCO DENTE · MET {meta.accessionNumber}</span>
+  </figcaption>
+</figure>

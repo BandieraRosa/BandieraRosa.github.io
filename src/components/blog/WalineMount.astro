@@ -1,0 +1,57 @@
+---
+import { siteConfig } from '../../config/site';
+
+interface Props {
+  slug: string;
+}
+
+const { slug } = Astro.props;
+const serverUrl = siteConfig.waline.serverUrl;
+---
+
+{serverUrl ? (
+  <section
+    class="mt-14 pt-8 border-t border-[var(--border-hairline)]"
+    aria-labelledby="comments-heading"
+    data-pagefind-ignore="all"
+  >
+    <p class="font-mono-meta uppercase text-[var(--text-muted)] m-0 mb-2" lang="en">
+      DISCUSSION / WALINE
+    </p>
+    <h2 id="comments-heading" class="text-lg font-medium m-0 mb-3">评论区</h2>
+    <p class="text-xs text-[var(--text-muted)] m-0 mb-5">
+      评论由第三方服务 Waline 承载；若评论服务暂时不可用，不影响正文阅读。
+    </p>
+    <div id="waline-mount" data-server-url={serverUrl} data-path={`/blog/${slug}`}></div>
+    <p id="waline-fallback" class="hidden text-xs font-mono-meta text-[var(--text-muted)]">
+      评论服务加载失败或暂未响应，正文阅读不受影响。
+    </p>
+    <script>
+      const mount = document.getElementById('waline-mount');
+      const fallback = document.getElementById('waline-fallback');
+      if (mount && mount.dataset.serverUrl) {
+        const serverURL = mount.dataset.serverUrl.replace(/\/+$/, '');
+        const style = document.createElement('link');
+        style.rel = 'stylesheet';
+        style.href = `${serverURL}/waline.css`;
+        style.onerror = () => fallback?.classList.remove('hidden');
+        document.head.appendChild(style);
+
+        import(/* @vite-ignore */ `${serverURL}/waline.js`)
+          .then((mod) => {
+            if (typeof mod.init === 'function') {
+              mod.init({
+                el: '#waline-mount',
+                serverURL,
+                path: mount.dataset.path || window.location.pathname,
+                dark: 'html[data-theme="night"]',
+              });
+            }
+          })
+          .catch(() => {
+            fallback?.classList.remove('hidden');
+          });
+      }
+    </script>
+  </section>
+) : null}
