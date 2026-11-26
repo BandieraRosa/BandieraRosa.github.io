@@ -35,8 +35,9 @@ test.describe('Bandiera 公开表层功能、视觉与响应式验证', () => {
       .evaluate((img) => img.complete && img.naturalWidth > 0);
     expect(icarusLoaded).toBe(true);
 
-    // 验证 Icarus Negative / Granular / Luminous Granular 多校样实时切换
+    // 验证日间 Icarus 仅保留 Luminous Granular 单版画（无校样切换控件）
     await expect(page.locator('[data-art-stage="icarus"]')).toHaveAttribute('data-icarus-proof', 'luminous-granular');
+    await expect(page.locator('[data-proof-switch]')).toHaveCount(0);
     const luminousLoaded = await page
       .locator('#hero .art-day-only img')
       .evaluate((img) => img.complete && img.naturalWidth > 0 && img.currentSrc.includes('icarus-luminous-granular-desktop'));
@@ -52,25 +53,6 @@ test.describe('Bandiera 公开表层功能、视觉与响应式验证', () => {
     });
     expect(dayArtMetrics.borderLeftWidth).toBe('0px');
     expect(dayArtMetrics.figureWidth).toBeGreaterThan(620);
-
-    await page.locator('[data-proof-switch="negative"]').click();
-    await expect(page.locator('[data-art-stage="icarus"]')).toHaveAttribute('data-icarus-proof', 'negative');
-    const negativeLoaded = await page
-      .locator('#hero .art-day-only img')
-      .evaluate(async (img) => {
-        if (!img.complete) await new Promise((res) => img.addEventListener('load', res, { once: true }));
-        return img.naturalWidth > 0 && img.currentSrc.includes('icarus-negative-desktop');
-      });
-    expect(negativeLoaded).toBe(true);
-    await page.locator('[data-proof-switch="granular"]').click();
-    await expect(page.locator('[data-art-stage="icarus"]')).toHaveAttribute('data-icarus-proof', 'granular');
-    await page.locator('[data-proof-switch="luminous-granular"]').click();
-    await expect(page.locator('[data-art-stage="icarus"]')).toHaveAttribute('data-icarus-proof', 'luminous-granular');
-    await page
-      .locator('#hero .art-day-only img')
-      .evaluate(async (img) => {
-        if (!img.complete) await new Promise((res) => img.addEventListener('load', res, { once: true }));
-      });
 
     await page.locator('#interlude').scrollIntoViewIfNeeded();
     await page.waitForTimeout(200);

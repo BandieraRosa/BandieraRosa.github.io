@@ -28,9 +28,7 @@ import {
   normalizePreset,
 } from '../src/lib/dither-presets.mjs';
 import {
-  renderIcarusGranularPlate,
   renderIcarusLuminousGranularPlate,
-  renderIcarusNegativePlate,
   renderNessusNightPlate,
   renderSubcutisMultiPreset,
 } from '../src/lib/plate-renderer.mjs';
@@ -72,7 +70,6 @@ function parseArtworkCliArgs(argv = process.argv.slice(2)) {
     help,
     explicitPreset: preset ? normalizePreset(preset) : null,
     subcutisPreset: preset ? normalizePreset(preset) : 'bayer',
-    granularPreset: preset ? normalizePreset(preset) : 'stochastic',
     nightPreset: nightPreset === 'none' ? 'none' : normalizePreset(nightPreset),
   };
 }
@@ -196,8 +193,8 @@ async function main() {
         ...PRESET_NAMES.map((id) => `  - ${id.padEnd(11)} ${PRINT_PRESETS[id].summary} (${PRINT_PRESETS[id].character})`),
         '',
         'Options:',
-        '  --preset=<bayer|atkinson|stochastic>         Active preset for Subcutis fallback & Icarus Granular Proof',
-        '  --night-preset=<none|bayer|atkinson|stochastic> Optional halftone screen on Night Shirt of Nessus plate',
+        '  --preset=<bayer|atkinson|stochastic>         Active preset for Subcutis fallback dither',
+        '  --night-preset=<none|bayer|atkinson|stochastic> Optional halftone screen on Night Hercules & Cacus plate',
         '  --help                                       Show this help message',
       ].join('\n'),
     );
@@ -218,99 +215,10 @@ async function main() {
   const DEEP_VERMILION = [143, 29, 20]; // #8F1D14
   const IVORY = [255, 248, 239]; // #FFF8EF
 
-  // 1. Icarus：经比较校样确认，正相朱砂印于象牙白保留最高排线真实感与人体立体度
+  // 1. Day Hero：Hendrick Goltzius《Icarus》（1588 铜版画）— 仅保留 Luminous Granular 亮部颗粒版
   const icarusDesktopCrop = { left: 320, top: 240, width: 1320, height: 1380 };
   const icarusMobileCrop = { left: 295, top: 235, width: 1390, height: 1180 };
 
-  const icarusDesktop = await renderDuotonePlate({
-    inputPath: icarusPath,
-    crop: icarusDesktopCrop,
-    blackPoint: 62,
-    whitePoint: 214,
-    gamma: 0.94,
-    inkRgb: VERMILION,
-    deepInkRgb: DEEP_VERMILION,
-    paperRgb: IVORY,
-    circleMask: { cx: 951, cy: 955, radius: 794, feather: 8 },
-    widths: [640, 960, 1440],
-    outputBase: 'icarus-day-desktop',
-    quality: 82,
-  });
-
-  const icarusMobile = await renderDuotonePlate({
-    inputPath: icarusPath,
-    crop: icarusMobileCrop,
-    blackPoint: 62,
-    whitePoint: 214,
-    gamma: 0.94,
-    inkRgb: VERMILION,
-    deepInkRgb: DEEP_VERMILION,
-    paperRgb: IVORY,
-    circleMask: { cx: 951, cy: 955, radius: 794, feather: 8 },
-    widths: [640, 960],
-    outputBase: 'icarus-day-mobile',
-    quality: 82,
-  });
-
-  // 移除对比用临时校样文件（如果存在）
-  const oldProof = path.join(OUT_DIR, 'icarus-proof-positive-960.webp');
-  if (fs.existsSync(oldProof)) fs.unlinkSync(oldProof);
-
-  // 1b. Icarus 校样 I — Negative Plate（象牙白版画线条与朱砂底色融合）
-  const icarusNegativeDesktop = await renderIcarusNegativePlate({
-    inputPath: icarusPath,
-    crop: icarusDesktopCrop,
-    widths: [640, 960, 1440],
-    outDir: OUT_DIR,
-    outputBase: 'icarus-negative-desktop',
-  });
-  const icarusNegativeMobile = await renderIcarusNegativePlate({
-    inputPath: icarusPath,
-    crop: icarusMobileCrop,
-    widths: [640, 960],
-    outDir: OUT_DIR,
-    outputBase: 'icarus-negative-mobile',
-    roundel: { cx: 0.482, cy: 0.59, r: 0.562, inner: 0.915, outer: 0.985 },
-    focus: {
-      type: 'multi-ellipse',
-      lobes: [
-        { cx: 0.46, cy: 0.56, rx: 0.48, ry: 0.46, inner: 0.64, outer: 1.04, power: 2.1, weight: 1.0 },
-        { cx: 0.16, cy: 0.91, rx: 0.24, ry: 0.18, inner: 0.48, outer: 1.04, power: 2.0, weight: 0.96 },
-        { cx: 0.89, cy: 0.78, rx: 0.18, ry: 0.20, inner: 0.42, outer: 1.02, power: 2.0, weight: 0.94 },
-      ],
-    },
-  });
-
-  // 1c. Icarus 校样 II — Granular Plate（细密颗粒 / 误差扩散抖动，保留人体体积感与边缘消融）
-  const icarusGranularDesktop = await renderIcarusGranularPlate({
-    inputPath: icarusPath,
-    crop: icarusDesktopCrop,
-    widths: [640, 960, 1440],
-    outDir: OUT_DIR,
-    outputBase: 'icarus-granular-desktop',
-    preset: cli.granularPreset,
-  });
-  const icarusGranularMobile = await renderIcarusGranularPlate({
-    inputPath: icarusPath,
-    crop: icarusMobileCrop,
-    widths: [640, 960],
-    outDir: OUT_DIR,
-    outputBase: 'icarus-granular-mobile',
-    preset: cli.granularPreset,
-    roundel: { cx: 0.484, cy: 0.59, r: 0.562, inner: 0.905, outer: 0.975 },
-    focus: {
-      type: 'multi-ellipse',
-      lobes: [
-        { cx: 0.30, cy: 0.56, rx: 0.25, ry: 0.35, inner: 0.46, outer: 1.02, power: 2.0, weight: 1.0 },
-        { cx: 0.56, cy: 0.62, rx: 0.31, ry: 0.25, inner: 0.44, outer: 1.00, power: 2.0, weight: 1.0 },
-        { cx: 0.49, cy: 0.31, rx: 0.21, ry: 0.22, inner: 0.38, outer: 0.98, power: 2.0, weight: 0.92 },
-        { cx: 0.14, cy: 0.89, rx: 0.14, ry: 0.14, inner: 0.24, outer: 0.92, power: 2.0, weight: 0.78 },
-        { cx: 0.83, cy: 0.74, rx: 0.19, ry: 0.17, inner: 0.34, outer: 0.96, power: 2.0, weight: 0.82 },
-      ],
-    },
-  });
-
-  // 1d. Icarus 校样 III — Luminous Granular Plate（兼具 Negative 的刻线锐度与 Granular 的象牙白高亮 stipple 颗粒）
   const icarusLuminousGranularDesktop = await renderIcarusLuminousGranularPlate({
     inputPath: icarusPath,
     crop: icarusDesktopCrop,
@@ -327,6 +235,24 @@ async function main() {
     roundel: { cx: 0.484, cy: 0.59, r: 0.562, inner: 0.86, outer: 0.975 },
     composition: { cx: 0.48, cy: 0.60, rx: 0.49, ry: 0.49, innerRatio: 0.64, outerRatio: 1.04 },
   });
+
+  // 清理已停用的旧版 Icarus 多校样与正相产物
+  const staleIcarusPrefixes = [
+    'icarus-day-desktop',
+    'icarus-day-mobile',
+    'icarus-negative-desktop',
+    'icarus-negative-mobile',
+    'icarus-granular-desktop',
+    'icarus-granular-mobile',
+  ];
+  for (const prefix of staleIcarusPrefixes) {
+    for (const w of [640, 960, 1440]) {
+      const stale = path.join(OUT_DIR, `${prefix}-${w}.webp`);
+      if (fs.existsSync(stale)) fs.unlinkSync(stale);
+    }
+  }
+  const oldProof = path.join(OUT_DIR, 'icarus-proof-positive-960.webp');
+  if (fs.existsSync(oldProof)) fs.unlinkSync(oldProof);
 
   // 2. Ixion：完整圆形版画与外圈题字，正相朱砂印于象牙白
   const ixionCrop = { left: 38, top: 20, width: 1860, height: 1860 };
@@ -386,14 +312,7 @@ async function main() {
       {
         presetsAvailable: PRESET_NAMES,
         activeSubcutisPreset: cli.subcutisPreset,
-        activeGranularPreset: cli.granularPreset,
         activeNightPreset: cli.nightPreset,
-        icarusDesktop,
-        icarusMobile,
-        icarusNegativeDesktop,
-        icarusNegativeMobile,
-        icarusGranularDesktop,
-        icarusGranularMobile,
         icarusLuminousGranularDesktop,
         icarusLuminousGranularMobile,
         ixionPlates,

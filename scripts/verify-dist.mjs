@@ -122,8 +122,8 @@ function main() {
   }
 
   // 5. 验证首屏图片体积预算
-  const mobImg = fs.statSync(path.join(DIST_DIR, 'assets/engravings/icarus-day-mobile-640.webp')).size;
-  const deskImg = fs.statSync(path.join(DIST_DIR, 'assets/engravings/icarus-day-desktop-1440.webp')).size;
+  const mobImg = fs.statSync(path.join(DIST_DIR, 'assets/engravings/icarus-luminous-granular-mobile-640.webp')).size;
+  const deskImg = fs.statSync(path.join(DIST_DIR, 'assets/engravings/icarus-luminous-granular-desktop-1440.webp')).size;
   assert(mobImg <= 350 * 1024, `移动端主视觉超出 350KB 预算: ${mobImg}`);
   assert(deskImg <= 600 * 1024, `桌面端主视觉超出 600KB 预算: ${deskImg}`);
 

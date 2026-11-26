@@ -34,7 +34,7 @@ export const artworks: Record<ArtworkMetadata['id'], ArtworkMetadata> = {
     license: 'Public Domain (Met Open Access)',
     masterSha256: '49ea69ad291501d1bfd27b7c8bf2a0d6b91395a085dd8799062eccaec8ab642b',
     captionShort: 'ICARUS / 1588',
-    alt: 'Hendrick Goltzius 1588 年铜版画《伊卡洛斯》（Icarus）局部，以朱砂单色线稿印于象牙白版面，呈现失重坠落的人体与右上角太阳射线。',
+    alt: 'Hendrick Goltzius 1588 年铜版画《Icarus》（Luminous Granular Plate 亮部颗粒版），兼具精细雕线锐度与细密象牙白高光颗粒，阴影直接溶入朱砂底色，呈现失重坠落的伊卡洛斯。',
     aspectRatio: '1320 / 1380',
     desktopHotspot: { leftPct: 25, topPct: 17, widthPct: 11, heightPct: 11 },
     mobileHotspot: { leftPct: 25, topPct: 19, widthPct: 12, heightPct: 13 },

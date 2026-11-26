@@ -261,7 +261,7 @@
 
 .icarus-day-figure {
   width: 100%;
-  max-width: min(100%, calc((100svh - var(--nav-height) - 5.25rem) * 0.9565));
+  max-width: min(100%, calc((100svh - var(--nav-height) - 4.75rem) * 0.9565));
   margin-left: auto;
 }
 

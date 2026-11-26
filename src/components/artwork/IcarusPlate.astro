@@ -2,83 +2,28 @@
 import { artworks } from '../../config/artworks';
 import HiddenHotspot from './HiddenHotspot.astro';
 
-export type IcarusProof = 'luminous-granular' | 'granular' | 'negative' | 'positive';
-
-interface Props {
-  proof?: IcarusProof;
-}
-
 const meta = artworks.icarus;
-const initialProof: IcarusProof = Astro.props.proof ?? 'luminous-granular';
-
-const PROOF_MANIFEST = {
-  negative: {
-    label: 'NEGATIVE',
-    frameClass: 'relative bg-transparent overflow-hidden',
-    mobileSrcset:
-      '/assets/engravings/icarus-negative-mobile-640.webp 640w, /assets/engravings/icarus-negative-mobile-960.webp 960w',
-    desktopSrc: '/assets/engravings/icarus-negative-desktop-960.webp',
-    desktopSrcset:
-      '/assets/engravings/icarus-negative-desktop-640.webp 640w, /assets/engravings/icarus-negative-desktop-960.webp 960w, /assets/engravings/icarus-negative-desktop-1440.webp 1320w',
-    alt: 'Hendrick Goltzius 1588 年铜版画《Icarus》（Negative Plate 反相校样），象牙白版画线条与朱砂底色直接融合，呈现失重坠落的伊卡洛斯。',
-  },
-  granular: {
-    label: 'GRANULAR',
-    frameClass: 'relative bg-transparent overflow-hidden',
-    mobileSrcset:
-      '/assets/engravings/icarus-granular-mobile-640.webp 640w, /assets/engravings/icarus-granular-mobile-960.webp 960w',
-    desktopSrc: '/assets/engravings/icarus-granular-desktop-960.webp',
-    desktopSrcset:
-      '/assets/engravings/icarus-granular-desktop-640.webp 640w, /assets/engravings/icarus-granular-desktop-960.webp 960w, /assets/engravings/icarus-granular-desktop-1440.webp 1320w',
-    alt: 'Hendrick Goltzius 1588 年铜版画《Icarus》（Granular Plate 颗粒抖动校样），保留人体肌肉立体体积感，同时令外围轮廓自然消融于朱砂背景。',
-  },
-  'luminous-granular': {
-    label: 'LUMINOUS GRANULAR',
-    frameClass: 'relative bg-transparent overflow-hidden',
-    mobileSrcset:
-      '/assets/engravings/icarus-luminous-granular-mobile-640.webp 640w, /assets/engravings/icarus-luminous-granular-mobile-960.webp 960w',
-    desktopSrc: '/assets/engravings/icarus-luminous-granular-desktop-960.webp',
-    desktopSrcset:
-      '/assets/engravings/icarus-luminous-granular-desktop-640.webp 640w, /assets/engravings/icarus-luminous-granular-desktop-960.webp 960w, /assets/engravings/icarus-luminous-granular-desktop-1440.webp 1320w',
-    alt: 'Hendrick Goltzius 1588 年铜版画《Icarus》（Luminous Granular Plate 亮部颗粒校样），兼具反相雕线锐度与细密象牙白高光颗粒，阴影直接溶入朱砂底色。',
-  },
-  positive: {
-    label: 'POSITIVE',
-    frameClass: 'relative border border-[var(--border-hairline)] bg-[#FFF8EF] overflow-hidden',
-    mobileSrcset:
-      '/assets/engravings/icarus-day-mobile-640.webp 640w, /assets/engravings/icarus-day-mobile-960.webp 960w',
-    desktopSrc: '/assets/engravings/icarus-day-desktop-960.webp',
-    desktopSrcset:
-      '/assets/engravings/icarus-day-desktop-640.webp 640w, /assets/engravings/icarus-day-desktop-960.webp 960w, /assets/engravings/icarus-day-desktop-1440.webp 1320w',
-    alt: meta.alt,
-  },
-} as const;
-
-const active = PROOF_MANIFEST[initialProof];
 ---
 
 <figure
   class="icarus-day-figure m-0 w-full"
   data-art-stage="icarus"
-  data-icarus-proof={initialProof}
-  data-proof-manifest={JSON.stringify(PROOF_MANIFEST)}
+  data-icarus-proof="luminous-granular"
 >
-  <div data-icarus-frame class={active.frameClass}>
+  <div class="relative bg-transparent overflow-hidden">
     <picture>
       <source
-        data-icarus-mobile-source
         media="(max-width: 767px)"
-        srcset={active.mobileSrcset}
+        srcset="/assets/engravings/icarus-luminous-granular-mobile-640.webp 640w, /assets/engravings/icarus-luminous-granular-mobile-960.webp 960w"
         sizes="(max-width: 767px) 92vw"
       />
       <img
-        data-icarus-img
-        src={active.desktopSrc}
-        srcset={active.desktopSrcset}
+        src="/assets/engravings/icarus-luminous-granular-desktop-960.webp"
+        srcset="/assets/engravings/icarus-luminous-granular-desktop-640.webp 640w, /assets/engravings/icarus-luminous-granular-desktop-960.webp 960w, /assets/engravings/icarus-luminous-granular-desktop-1440.webp 1320w"
         sizes="(max-width: 960px) 92vw, 58vw"
         width="1320"
         height="1380"
-        alt={active.alt}
+        alt={meta.alt}
         loading="eager"
         fetchpriority="high"
         decoding="async"
@@ -96,79 +41,7 @@ const active = PROOF_MANIFEST[initialProof];
   </div>
 
   <figcaption class="mt-3 pr-2 md:pr-8 flex flex-wrap items-center justify-between gap-2 font-mono-meta text-xs text-[#FFF8EF]">
-    <div class="flex flex-wrap items-center gap-2.5">
-      <span lang="en">{meta.captionShort}</span>
-      <div class="inline-flex flex-wrap items-center gap-1" role="group" aria-label="Icarus proof plate">
-        {(['negative', 'granular', 'luminous-granular'] as const).map((key) => {
-          const isActive = initialProof === key;
-          return (
-            <button
-              type="button"
-              data-proof-switch={key}
-              aria-pressed={isActive ? 'true' : 'false'}
-              class:list={[
-                'min-h-[28px] px-2 font-mono-meta text-[11px] uppercase tracking-[0.06em] border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFF8EF]',
-                isActive
-                  ? 'bg-[#FFF8EF] text-[#8C1A11] border-[#FFF8EF]'
-                  : 'bg-transparent text-[#FFF8EF] border-[rgba(255,248,239,0.58)] hover:border-[#FFF8EF]',
-              ]}
-            >
-              {PROOF_MANIFEST[key].label}
-            </button>
-          );
-        })}
-      </div>
-    </div>
+    <span lang="en">{meta.captionShort}</span>
     <span>HENDRICK GOLTZIUS · MET {meta.accessionNumber}</span>
   </figcaption>
 </figure>
-
-<script>
-  const figures = document.querySelectorAll<HTMLElement>('[data-art-stage="icarus"][data-proof-manifest]');
-  for (const figure of figures) {
-    const manifestRaw = figure.dataset.proofManifest;
-    if (!manifestRaw) continue;
-    const manifest = JSON.parse(manifestRaw) as Record<
-      string,
-      { frameClass: string; mobileSrcset: string; desktopSrc: string; desktopSrcset: string; alt: string }
-    >;
-    const frame = figure.querySelector<HTMLElement>('[data-icarus-frame]');
-    const mobileSource = figure.querySelector<HTMLSourceElement>('[data-icarus-mobile-source]');
-    const img = figure.querySelector<HTMLImageElement>('[data-icarus-img]');
-    const buttons = figure.querySelectorAll<HTMLButtonElement>('[data-proof-switch]');
-
-    const applyProof = (key: string) => {
-      const entry = manifest[key];
-      if (!entry || !frame || !mobileSource || !img) return;
-      figure.dataset.icarusProof = key;
-      frame.className = entry.frameClass;
-      mobileSource.srcset = entry.mobileSrcset;
-      img.src = entry.desktopSrc;
-      img.srcset = entry.desktopSrcset;
-      img.alt = entry.alt;
-
-      for (const btn of buttons) {
-        const active = btn.dataset.proofSwitch === key;
-        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-        btn.classList.toggle('bg-[#FFF8EF]', active);
-        btn.classList.toggle('text-[#8C1A11]', active);
-        btn.classList.toggle('border-[#FFF8EF]', active);
-        btn.classList.toggle('bg-transparent', !active);
-        btn.classList.toggle('text-[#FFF8EF]', !active);
-        btn.classList.toggle('border-[rgba(255,248,239,0.58)]', !active);
-      }
-    };
-
-    const queryProof = new URLSearchParams(window.location.search).get('proof');
-    if (queryProof && Object.prototype.hasOwnProperty.call(manifest, queryProof)) {
-      applyProof(queryProof);
-    }
-
-    for (const btn of buttons) {
-      btn.addEventListener('click', () => {
-        const nextKey = btn.dataset.proofSwitch;
-        if (nextKey) applyProof(nextKey);
-      });
-    }
-  }
-</script>
