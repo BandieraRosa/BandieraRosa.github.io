@@ -1,0 +1,668 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import sharp from 'sharp';
+import {
+  applyPrintPreset,
+  getBlueNoiseTile,
+  normalizePreset,
+  smoothstep,
+} from './dither-presets.mjs';
+
+function clamp01(v) {
+  return v < 0 ? 0 : v > 1 ? 1 : v;
+}
+
+function mixRgb(a, b, t) {
+  return [
+    Math.round(a[0] + (b[0] - a[0]) * t),
+    Math.round(a[1] + (b[1] - a[1]) * t),
+    Math.round(a[2] + (b[2] - a[2]) * t),
+  ];
+}
+
+/**
+ * Separable 3x3 / 5x5 box approximation for fast local mean estimation (high-pass line boost).
+ */
+function boxBlurGray(buf, width, height, radius = 2) {
+  const tmp = new Float32Array(width * height);
+  const out = new Float32Array(width * height);
+  const invSpan = 1 / (radius * 2 + 1);
+
+  for (let y = 0; y < height; y++) {
+    const row = y * width;
+    for (let x = 0; x < width; x++) {
+      let sum = 0;
+      for (let k = -radius; k <= radius; k++) {
+        const sx = Math.min(width - 1, Math.max(0, x + k));
+        sum += buf[row + sx];
+      }
+      tmp[row + x] = sum * invSpan;
+    }
+  }
+
+  for (let y = 0; y < height; y++) {
+    const row = y * width;
+    for (let x = 0; x < width; x++) {
+      let sum = 0;
+      for (let k = -radius; k <= radius; k++) {
+        const sy = Math.min(height - 1, Math.max(0, y + k));
+        sum += tmp[sy * width + x];
+      }
+      out[row + x] = sum * invSpan;
+    }
+  }
+  return out;
+}
+
+/**
+ * Computes normalized tone buffer (`0 = darkest ink`, `1 = lightest paper`)
+ * with optional high-pass engraved-line emphasis.
+ */
+export async function extractNormalizedTones({
+  inputPath,
+  crop,
+  targetWidth = null,
+  targetHeight = null,
+  blackPoint = 48,
+  whitePoint = 212,
+  gamma = 1.0,
+  lineBoost = 0.0,
+  lineRadius = 3,
+}) {
+  let pipeline = sharp(inputPath).extract(crop).grayscale();
+  if (targetWidth || targetHeight) {
+    pipeline = pipeline.resize(targetWidth, targetHeight, {
+      fit: 'fill',
+      kernel: sharp.kernel.lanczos3,
+    });
+  }
+  const { data, info } = await pipeline.raw().toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  const len = width * height;
+  const tones = new Float32Array(len);
+  const denom = Math.max(1, whitePoint - blackPoint);
+
+  for (let i = 0; i < len; i++) {
+    const t = clamp01((data[i] - blackPoint) / denom);
+    tones[i] = Math.pow(t, gamma);
+  }
+
+  if (lineBoost > 0) {
+    const localAvg = boxBlurGray(tones, width, height, lineRadius);
+    for (let i = 0; i < len; i++) {
+      // Positive delta means pixel is darker than its immediate engraving neighborhood (a burin stroke)
+      const stroke = Math.max(0, localAvg[i] - tones[i]);
+      tones[i] = clamp01(tones[i] - stroke * lineBoost);
+    }
+  }
+
+  return { tones, width, height };
+}
+
+/**
+ * Evaluates a radial/box or multi-lobe focus field in [0, 1] for dissolving edges into ground color.
+ */
+function evalFocusMask(x, y, width, height, focusConfig) {
+  if (!focusConfig) return 1.0;
+  const u = x / width;
+  const v = y / height;
+
+  if (focusConfig.type === 'multi-ellipse') {
+    let maxVal = 0;
+    for (const lobe of focusConfig.lobes) {
+      const dx = Math.abs(u - lobe.cx) / lobe.rx;
+      const dy = Math.abs(v - lobe.cy) / lobe.ry;
+      const power = lobe.power ?? 2.0;
+      const dist = Math.pow(Math.pow(dx, power) + Math.pow(dy, power), 1 / power);
+      const val = (1 - smoothstep(lobe.inner ?? 0.45, lobe.outer ?? 1.0, dist)) * (lobe.weight ?? 1.0);
+      if (val > maxVal) maxVal = val;
+    }
+    return clamp01(maxVal);
+  }
+
+  if (focusConfig.type === 'ellipse') {
+    const {
+      cx = 0.5,
+      cy = 0.5,
+      rx = 0.45,
+      ry = 0.45,
+      innerRatio = 0.62,
+      outerRatio = 0.98,
+      power = 2.0,
+    } = focusConfig;
+    const dx = Math.abs(u - cx) / rx;
+    const dy = Math.abs(v - cy) / ry;
+    const dist = Math.pow(Math.pow(dx, power) + Math.pow(dy, power), 1 / power);
+    return 1 - smoothstep(innerRatio, outerRatio, dist);
+  }
+
+  if (focusConfig.type === 'box') {
+    const { left = 0.06, right = 0.06, top = 0.06, bottom = 0.06 } = focusConfig;
+    const fx = Math.min(smoothstep(0, left, u), smoothstep(0, right, 1 - u));
+    const fy = Math.min(smoothstep(0, top, v), smoothstep(0, bottom, 1 - v));
+    return fx * fy;
+  }
+
+  return 1.0;
+}
+
+/**
+ * Computes Goltzius roundel clip mask aligned with Icarus's original circular copperplate edge,
+ * keeping inner engraving intact while softly clipping outside rim & Latin margin inscriptions.
+ */
+function evalRoundelMask(u, v, roundel = null) {
+  if (!roundel) return 1.0;
+  const dx = (u - roundel.cx) / roundel.r;
+  const dy = (v - roundel.cy) / roundel.r;
+  const dist = Math.hypot(dx, dy);
+  return 1 - smoothstep(roundel.inner ?? 0.94, roundel.outer ?? 0.995, dist);
+}
+
+/**
+ * Renders Icarus Negative Plate proof:
+ * Ivory (#FFF8EF) engraved lines fused seamlessly onto Vermilion (#C72D20) ground.
+ * Strips blank paper floor and outer circular inscription rim so linework emerges directly from #C72D20.
+ */
+export async function renderIcarusNegativePlate({
+  inputPath,
+  crop,
+  widths,
+  outDir,
+  outputBase,
+  groundRgb = [199, 45, 32],
+  inkRgb = [255, 248, 239],
+  preset = 'none',
+  quality = 78,
+  alphaQuality = 76,
+  roundel = { cx: 0.482, cy: 0.512, r: 0.576, inner: 0.918, outer: 0.985 },
+  focus = {
+    type: 'multi-ellipse',
+    lobes: [
+      { cx: 0.46, cy: 0.49, rx: 0.48, ry: 0.47, inner: 0.64, outer: 1.04, power: 2.1, weight: 1.0 },
+      { cx: 0.16, cy: 0.87, rx: 0.24, ry: 0.21, inner: 0.50, outer: 1.06, power: 2.0, weight: 1.0 },
+      { cx: 0.89, cy: 0.72, rx: 0.18, ry: 0.22, inner: 0.42, outer: 1.02, power: 2.0, weight: 0.94 },
+    ],
+  },
+}) {
+  const outputs = [];
+  for (const w of widths) {
+    const outW = Math.min(w, crop.width);
+    const outH = Math.round((outW * crop.height) / crop.width);
+    const { tones, width, height } = await extractNormalizedTones({
+      inputPath,
+      crop,
+      targetWidth: outW,
+      targetHeight: outH,
+      blackPoint: 56,
+      whitePoint: 206,
+      gamma: 1.12,
+      lineBoost: 0.88,
+      lineRadius: 4,
+    });
+
+    const localAvg = boxBlurGray(tones, width, height, 6);
+    const lineBuffer = new Float32Array(width * height);
+    for (let y = 0; y < height; y++) {
+      const v = y / height;
+      const row = y * width;
+      for (let x = 0; x < width; x++) {
+        const u = x / width;
+        const i = row + x;
+        const mask = evalFocusMask(x, y, width, height, focus) * evalRoundelMask(u, v, roundel);
+        const rawDark = clamp01(1 - tones[i]);
+        const localStroke = clamp01((localAvg[i] - tones[i]) * 2.35);
+        const negativeDensity = clamp01(rawDark * 0.54 + localStroke * 0.8);
+        const floorCleaned = smoothstep(0.11, 0.91, negativeDensity);
+        lineBuffer[i] = floorCleaned * mask;
+      }
+    }
+
+    let finalDensity = lineBuffer;
+    if (preset && preset !== 'none') {
+      finalDensity = applyPrintPreset({
+        tones: lineBuffer,
+        width,
+        height,
+        preset,
+        contrast: 1.08,
+        grainMix: 0.55,
+        softness: 0.35,
+      });
+    }
+
+    const rgba = Buffer.alloc(width * height * 4);
+    for (let i = 0; i < width * height; i++) {
+      const d = finalDensity[i] < 0.03 ? 0 : clamp01(finalDensity[i]);
+      const o = i * 4;
+      rgba[o] = inkRgb[0];
+      rgba[o + 1] = inkRgb[1];
+      rgba[o + 2] = inkRgb[2];
+      rgba[o + 3] = Math.round(d * 255);
+    }
+
+    const outName = `${outputBase}-${w}.webp`;
+    const outPath = path.join(outDir, outName);
+    await sharp(rgba, { raw: { width, height, channels: 4 } })
+      .webp({ quality, alphaQuality, smartSubsample: false })
+      .toFile(outPath);
+
+    const stat = fs.statSync(outPath);
+    outputs.push({ outName, outPath, width, height, bytes: stat.size });
+  }
+  return outputs;
+}
+
+/**
+ * Renders Icarus Granular Plate proof:
+ * Uses fine Stochastic blue-noise FM or Atkinson dithering with 3-stop tonal anchoring
+ * (#360805 deep oxblood core shadows <-> #C72D20 vermilion ground <-> #FFF8EF sunlit highlights)
+ * plus macro-tone background suppression so blank sky/sea dissolve organically into #C72D20
+ * while anatomical volume and muscular highlights hold sculptural relief.
+ */
+export async function renderIcarusGranularPlate({
+  inputPath,
+  crop,
+  widths,
+  outDir,
+  outputBase,
+  groundRgb = [199, 45, 32],
+  shadowRgb = [46, 7, 4],
+  highlightRgb = [255, 248, 239],
+  preset = 'stochastic',
+  quality = 73,
+  alphaQuality = 54,
+  roundel = { cx: 0.484, cy: 0.51, r: 0.572, inner: 0.905, outer: 0.975 },
+  focus = {
+    type: 'multi-ellipse',
+    lobes: [
+      { cx: 0.30, cy: 0.49, rx: 0.25, ry: 0.34, inner: 0.46, outer: 1.02, power: 2.0, weight: 1.0 },
+      { cx: 0.56, cy: 0.55, rx: 0.31, ry: 0.24, inner: 0.44, outer: 1.00, power: 2.0, weight: 1.0 },
+      { cx: 0.49, cy: 0.26, rx: 0.21, ry: 0.21, inner: 0.38, outer: 0.98, power: 2.0, weight: 0.92 },
+      { cx: 0.135, cy: 0.84, rx: 0.135, ry: 0.155, inner: 0.24, outer: 0.92, power: 2.0, weight: 0.78 },
+      { cx: 0.83, cy: 0.67, rx: 0.19, ry: 0.17, inner: 0.34, outer: 0.96, power: 2.0, weight: 0.82 },
+      { cx: 0.48, cy: 0.86, rx: 0.18, ry: 0.095, inner: 0.18, outer: 0.90, power: 2.0, weight: 0.52 },
+    ],
+  },
+}) {
+  const blueNoise = getBlueNoiseTile(64);
+  const outputs = [];
+  const activePreset = normalizePreset(preset, 'stochastic');
+
+  for (const w of widths) {
+    const outW = Math.min(w, crop.width);
+    const outH = Math.round((outW * crop.height) / crop.width);
+    const { tones, width, height } = await extractNormalizedTones({
+      inputPath,
+      crop,
+      targetWidth: outW,
+      targetHeight: outH,
+      blackPoint: 54,
+      whitePoint: 210,
+      gamma: 1.04,
+      lineBoost: 0.62,
+      lineRadius: 3,
+    });
+
+    const len = width * height;
+    const localAvg = boxBlurGray(tones, width, height, 4);
+
+    // Fine tonal density for shadows (burin lines & core shadows -> dark oxblood grain)
+    // and restrained sculpted highlights (only where adjacent to fine burin relief,
+    // tapering cleanly above pure empty paper sky so no halo ribbon wraps the figure).
+    const shadowRaw = new Float32Array(len);
+    const lightRaw = new Float32Array(len);
+
+    for (let y = 0; y < height; y++) {
+      const v = y / height;
+      const row = y * width;
+      const ny = (y & 63) * 64;
+      for (let x = 0; x < width; x++) {
+        const u = x / width;
+        const i = row + x;
+        const baseMask = evalFocusMask(x, y, width, height, focus) * evalRoundelMask(u, v, roundel);
+        const bn = blueNoise[ny + (x & 63)];
+
+        // Smooth particle dissolve: outer edges break gently into suspended grain on #C72D20
+        const dissolveGate =
+          baseMask >= 0.92
+            ? 1.0
+            : baseMask <= 0.02
+              ? 0.0
+              : clamp01((baseMask - bn * 0.55) / 0.45) * 0.62 + baseMask * 0.38;
+
+        const t = tones[i];
+        const stroke = Math.max(0, localAvg[i] - t);
+        // Sculptural highlight intensity: peaks on sculpted bright flesh (t ~ 0.72..0.88)
+        // and fades back strongly where pure open paper exceeds 0.87 so sky pockets stay #C72D20.
+        const skyTaper = 1 - smoothstep(0.86, 0.965, t) * 0.82;
+
+        const sStrength = clamp01(Math.pow(clamp01((0.68 - t) / 0.68), 1.1) + stroke * 0.62);
+        const lStrength = clamp01(Math.pow(clamp01((t - 0.60) / 0.31), 1.05)) * 0.88 * skyTaper;
+
+        shadowRaw[i] = sStrength * dissolveGate;
+        // Highlights tighten slightly faster near dissolving edges so periphery melts directly into red
+        lightRaw[i] = lStrength * Math.pow(dissolveGate, 1.45);
+      }
+    }
+
+    const ditherOpts =
+      activePreset === 'atkinson'
+        ? { contrast: 1.1, grainMix: 0.86, softness: 0.0 }
+        : activePreset === 'bayer'
+          ? { bayerSize: 8, contrast: 1.08, grainMix: 0.84, softness: 0.16 }
+          : { contrast: 1.1, grainMix: 0.86, softness: 0.22, organicWobble: 0.036 };
+
+    const shadowDithered = applyPrintPreset({
+      tones: shadowRaw,
+      width,
+      height,
+      preset: activePreset,
+      ...ditherOpts,
+    });
+    const lightDithered = applyPrintPreset({
+      tones: lightRaw,
+      width,
+      height,
+      preset: activePreset,
+      ...ditherOpts,
+    });
+
+    const rgba = Buffer.alloc(len * 4);
+    for (let i = 0; i < len; i++) {
+      const s = clamp01(shadowDithered[i]);
+      const l = clamp01(lightDithered[i]);
+      const ah = l * (1 - s * 0.72);
+      const a = clamp01(1 - (1 - s) * (1 - ah));
+      const o = i * 4;
+      if (a <= 0.04) {
+        rgba[o] = shadowRgb[0];
+        rgba[o + 1] = shadowRgb[1];
+        rgba[o + 2] = shadowRgb[2];
+        rgba[o + 3] = 0;
+      } else {
+        const wS = s / a;
+        const wH = ((1 - s) * ah) / a;
+        rgba[o] = Math.round(Math.min(255, wS * shadowRgb[0] + wH * highlightRgb[0]));
+        rgba[o + 1] = Math.round(Math.min(255, wS * shadowRgb[1] + wH * highlightRgb[1]));
+        rgba[o + 2] = Math.round(Math.min(255, wS * shadowRgb[2] + wH * highlightRgb[2]));
+        rgba[o + 3] = Math.round(a * 255);
+      }
+    }
+
+    const outName = `${outputBase}-${w}.webp`;
+    const outPath = path.join(outDir, outName);
+    await sharp(rgba, { raw: { width, height, channels: 4 } })
+      .webp({ quality, alphaQuality, smartSubsample: false })
+      .toFile(outPath);
+
+    const stat = fs.statSync(outPath);
+    outputs.push({ outName, outPath, width, height, bytes: stat.size });
+  }
+  return outputs;
+}
+
+/**
+ * Renders Night Shirt of Nessus plate with nocturnal Silver-Bone (#DED8CB),
+ * dark crimson mid-shadow undertone (#380D0A), and Charcoal Obsidian (#0D0C0B) ground + soft vignette.
+ * Supports optional halftone print preset overlay (`none`, `bayer`, `atkinson`, `stochastic`).
+ */
+export async function renderNessusNightPlate({
+  inputPath,
+  crop,
+  widths,
+  outDir,
+  outputBase,
+  preset = 'none',
+  quality = 86,
+}) {
+  const activePreset = preset && preset !== 'none' ? normalizePreset(preset, 'bayer') : 'none';
+  const outputs = [];
+  const bgRgb = [13, 12, 11];
+  const crimsonRgb = [54, 13, 10];
+  const boneRgb = [223, 217, 206];
+
+  for (const w of widths) {
+    const outW = Math.min(w, crop.width);
+    const outH = Math.round((outW * crop.height) / crop.width);
+    const { tones: rawTones, width, height } = await extractNormalizedTones({
+      inputPath,
+      crop,
+      targetWidth: outW,
+      targetHeight: outH,
+      blackPoint: 54,
+      whitePoint: 208,
+      gamma: 1.04,
+      lineBoost: 0.25,
+      lineRadius: 2,
+    });
+
+    const tones =
+      activePreset === 'none'
+        ? rawTones
+        : applyPrintPreset({
+            tones: rawTones,
+            width,
+            height,
+            preset: activePreset,
+            bayerSize: 8,
+            contrast: 1.06,
+            grainMix: 0.42,
+            softness: activePreset === 'atkinson' ? 0.0 : 0.28,
+          });
+
+    const rgb = Buffer.alloc(width * height * 3);
+    for (let y = 0; y < height; y++) {
+      const v = y / height;
+      const fy = Math.min(smoothstep(0, 0.032, v), smoothstep(0, 0.032, 1 - v));
+      const row = y * width;
+      for (let x = 0; x < width; x++) {
+        const u = x / width;
+        const fx = Math.min(smoothstep(0, 0.032, u), smoothstep(0, 0.032, 1 - u));
+        const edge = fx * fy;
+        const i = row + x;
+        const t = tones[i];
+
+        const baseColor =
+          t < 0.30
+            ? mixRgb(bgRgb, crimsonRgb, t / 0.30)
+            : mixRgb(crimsonRgb, boneRgb, (t - 0.30) / 0.70);
+
+        const [r, g, b] = mixRgb(bgRgb, baseColor, edge);
+        const o = i * 3;
+        rgb[o] = r;
+        rgb[o + 1] = g;
+        rgb[o + 2] = b;
+      }
+    }
+
+    const outName = `${outputBase}-${w}.webp`;
+    const outPath = path.join(outDir, outName);
+    await sharp(rgb, { raw: { width, height, channels: 3 } })
+      .webp({ quality, smartSubsample: false })
+      .toFile(outPath);
+
+    const stat = fs.statSync(outPath);
+    outputs.push({ outName, outPath, width, height, bytes: stat.size });
+  }
+  return outputs;
+}
+
+function mapSubcutisTriToneRgb(level) {
+  // level: 2 = Bone Highlight (#EBE6DF), 1 = Ember Red (#C83E26), 0 = Charcoal Obsidian (#070606)
+  if (level >= 2) return [235, 230, 223];
+  if (level >= 1) return [200, 62, 38];
+  return [7, 6, 6];
+}
+
+function writeSubcutisTriToneBuffer(width, height, getLevel) {
+  const rgba = Buffer.alloc(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    const row = y * width;
+    for (let x = 0; x < width; x++) {
+      const idx = row + x;
+      const [r, g, b] = mapSubcutisTriToneRgb(getLevel(x, y, idx));
+      const o = idx * 4;
+      rgba[o] = r;
+      rgba[o + 1] = g;
+      rgba[o + 2] = b;
+      rgba[o + 3] = 255;
+    }
+  }
+  return rgba;
+}
+
+/**
+ * Generates Subcutis close-up source PNG (360x504) plus precomputed 440x616 nearest-neighbor
+ * Subcutis tri-tone print derivatives (#070606 / #C83E26 / #EBE6DF) across all 3 presets
+ * (`bayer`, `atkinson`, `stochastic`) and writes the selected preset as `subcutis-dither-fallback.png`.
+ */
+export async function renderSubcutisMultiPreset({
+  inputPath,
+  crop,
+  outDir,
+  defaultPreset = 'bayer',
+  sourceWidth = 360,
+  sourceHeight = 504,
+  ditherWidth = 220,
+  ditherHeight = 308,
+  outWidth = 440,
+  outHeight = 616,
+}) {
+  const sourcePath = path.join(outDir, 'subcutis-source.png');
+  const raw = await sharp(inputPath)
+    .extract(crop)
+    .grayscale()
+    .resize(sourceWidth, sourceHeight, { kernel: sharp.kernel.lanczos3 })
+    .raw()
+    .toBuffer();
+
+  const normGray = Buffer.alloc(sourceWidth * sourceHeight);
+  for (let i = 0; i < raw.length; i++) {
+    const t = clamp01((raw[i] - 58) / (212 - 58));
+    normGray[i] = Math.round(Math.pow(t, 1.35) * 255);
+  }
+  await sharp(normGray, { raw: { width: sourceWidth, height: sourceHeight, channels: 1 } })
+    .png({ compressionLevel: 9 })
+    .toFile(sourcePath);
+
+  const { data: dData } = await sharp(sourcePath)
+    .resize(ditherWidth, ditherHeight, { kernel: sharp.kernel.lanczos3 })
+    .grayscale()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  const bayer4 = [
+    [0, 8, 2, 10],
+    [12, 4, 14, 6],
+    [3, 11, 1, 9],
+    [15, 7, 13, 5],
+  ];
+  const blueNoise = getBlueNoiseTile(64);
+  const presetResults = {};
+
+  // 1. Bayer 4x4 (regular, mechanical)
+  {
+    const rgba = writeSubcutisTriToneBuffer(ditherWidth, ditherHeight, (x, y, idx) => {
+      const lum = dData[idx] / 255;
+      const threshold = (bayer4[y & 3][x & 3] + 0.5) / 16;
+      if (lum > threshold + 0.12) return 2;
+      if (lum > threshold - 0.05) return 1;
+      return 0;
+    });
+    const fileName = 'subcutis-dither-bayer.png';
+    const filePath = path.join(outDir, fileName);
+    await sharp(rgba, { raw: { width: ditherWidth, height: ditherHeight, channels: 4 } })
+      .resize(outWidth, outHeight, { kernel: sharp.kernel.nearest })
+      .png({ compressionLevel: 9 })
+      .toFile(filePath);
+    presetResults.bayer = { fileName, filePath, bytes: fs.statSync(filePath).size };
+  }
+
+  // 2. Atkinson 6/8 serpentine error diffusion (crisp, retro-digital with ember-red seams)
+  {
+    const len = ditherWidth * ditherHeight;
+    const work = new Float32Array(len);
+    for (let i = 0; i < len; i++) {
+      // Crisp slight contrast expansion for woodcut/etching edge clarity
+      work[i] = clamp01(((dData[i] / 255) - 0.5) * 1.12 + 0.5);
+    }
+    const levels = new Uint8Array(len);
+    for (let y = 0; y < ditherHeight; y++) {
+      const rev = (y & 1) === 1;
+      const startX = rev ? ditherWidth - 1 : 0;
+      const endX = rev ? -1 : ditherWidth;
+      const dir = rev ? -1 : 1;
+      const row = y * ditherWidth;
+      for (let x = startX; x !== endX; x += dir) {
+        const idx = row + x;
+        const oldVal = clamp01(work[idx]);
+        let quant;
+        let level;
+        if (oldVal >= 0.56) {
+          level = 2;
+          quant = 1.0;
+        } else if (oldVal >= 0.36) {
+          level = 1;
+          quant = 0.46;
+        } else {
+          level = 0;
+          quant = 0.0;
+        }
+        levels[idx] = level;
+        const err8 = (oldVal - quant) * 0.125;
+        const x1 = x + dir;
+        const x2 = x + dir * 2;
+        const xm1 = x - dir;
+        if (x1 >= 0 && x1 < ditherWidth) work[row + x1] += err8;
+        if (x2 >= 0 && x2 < ditherWidth) work[row + x2] += err8;
+        if (y + 1 < ditherHeight) {
+          const nextRow = (y + 1) * ditherWidth;
+          if (xm1 >= 0 && xm1 < ditherWidth) work[nextRow + xm1] += err8;
+          work[nextRow + x] += err8;
+          if (x1 >= 0 && x1 < ditherWidth) work[nextRow + x1] += err8;
+        }
+        if (y + 2 < ditherHeight) {
+          work[(y + 2) * ditherWidth + x] += err8;
+        }
+      }
+    }
+    const rgba = writeSubcutisTriToneBuffer(ditherWidth, ditherHeight, (_x, _y, idx) => levels[idx]);
+    const fileName = 'subcutis-dither-atkinson.png';
+    const filePath = path.join(outDir, fileName);
+    await sharp(rgba, { raw: { width: ditherWidth, height: ditherHeight, channels: 4 } })
+      .resize(outWidth, outHeight, { kernel: sharp.kernel.nearest })
+      .png({ compressionLevel: 9 })
+      .toFile(filePath);
+    presetResults.atkinson = { fileName, filePath, bytes: fs.statSync(filePath).size };
+  }
+
+  // 3. Stochastic blue-noise FM + organic paper fiber modulation (fine, hazy, organic)
+  {
+    const rgba = writeSubcutisTriToneBuffer(ditherWidth, ditherHeight, (x, y, idx) => {
+      const lum = dData[idx] / 255;
+      const wave = 0.032 * (Math.sin(x * 0.065 + y * 0.041) * 0.6 + Math.cos(x * 0.031 - y * 0.053) * 0.4);
+      const threshold = clamp01(blueNoise[(y & 63) * 64 + (x & 63)] + wave);
+      if (lum > threshold + 0.11) return 2;
+      if (lum > threshold - 0.06) return 1;
+      return 0;
+    });
+    const fileName = 'subcutis-dither-stochastic.png';
+    const filePath = path.join(outDir, fileName);
+    await sharp(rgba, { raw: { width: ditherWidth, height: ditherHeight, channels: 4 } })
+      .resize(outWidth, outHeight, { kernel: sharp.kernel.nearest })
+      .png({ compressionLevel: 9 })
+      .toFile(filePath);
+    presetResults.stochastic = { fileName, filePath, bytes: fs.statSync(filePath).size };
+  }
+
+  const chosen = normalizePreset(defaultPreset, 'bayer');
+  const fallbackPath = path.join(outDir, 'subcutis-dither-fallback.png');
+  fs.copyFileSync(presetResults[chosen].filePath, fallbackPath);
+
+  return {
+    sourceBytes: fs.statSync(sourcePath).size,
+    fallbackBytes: fs.statSync(fallbackPath).size,
+    defaultPreset: chosen,
+    presets: presetResults,
+  };
+}

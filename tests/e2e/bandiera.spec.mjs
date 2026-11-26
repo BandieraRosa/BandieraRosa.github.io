@@ -35,6 +35,20 @@ test.describe('Bandiera 公开表层功能、视觉与响应式验证', () => {
       .evaluate((img) => img.complete && img.naturalWidth > 0);
     expect(icarusLoaded).toBe(true);
 
+    // 验证 Icarus Negative / Granular 双校样实时切换
+    await expect(page.locator('[data-art-stage="icarus"]')).toHaveAttribute('data-icarus-proof', 'granular');
+    await page.locator('[data-proof-switch="negative"]').click();
+    await expect(page.locator('[data-art-stage="icarus"]')).toHaveAttribute('data-icarus-proof', 'negative');
+    const negativeLoaded = await page
+      .locator('#hero .art-day-only img')
+      .evaluate(async (img) => {
+        if (!img.complete) await new Promise((res) => img.addEventListener('load', res, { once: true }));
+        return img.naturalWidth > 0 && img.currentSrc.includes('icarus-negative-desktop');
+      });
+    expect(negativeLoaded).toBe(true);
+    await page.locator('[data-proof-switch="granular"]').click();
+    await expect(page.locator('[data-art-stage="icarus"]')).toHaveAttribute('data-icarus-proof', 'granular');
+
     await page.locator('#interlude').scrollIntoViewIfNeeded();
     await page.waitForTimeout(200);
     const ixionLoaded = await page
@@ -70,10 +84,10 @@ test.describe('Bandiera 公开表层功能、视觉与响应式验证', () => {
     await expect(page.locator('.experience-whoami-card')).toBeHidden();
     await expect(page.locator('#interlude')).toBeHidden();
 
-    const laocoonLoaded = await page
+    const nessusLoaded = await page
       .locator('#hero .art-night-only img')
       .evaluate((img) => img.complete && img.naturalWidth > 0);
-    expect(laocoonLoaded).toBe(true);
+    expect(nessusLoaded).toBe(true);
 
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'home-night-desktop.png') });
 

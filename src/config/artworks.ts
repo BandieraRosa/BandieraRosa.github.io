@@ -6,7 +6,7 @@ export interface HotspotRect {
 }
 
 export interface ArtworkMetadata {
-  id: 'icarus' | 'ixion' | 'laocoon' | 'subcutis-closeup';
+  id: 'icarus' | 'ixion' | 'nessus' | 'subcutis-closeup';
   title: string;
   artist: string;
   date: string;
@@ -53,34 +53,34 @@ export const artworks: Record<ArtworkMetadata['id'], ArtworkMetadata> = {
     alt: 'Hendrick Goltzius 1588 年完整圆形铜版画《伊克西翁》（Ixion），保留外圈拉丁题字与翻涌云烟中倒坠的人体。',
     aspectRatio: '1 / 1',
   },
-  laocoon: {
-    id: 'laocoon',
-    title: 'Laocoön and his sons being attacked by serpents',
-    artist: 'Marco Dente',
-    date: 'ca. 1515–1527',
+  nessus: {
+    id: 'nessus',
+    title: 'Lichas Bringing the Garment of Nessus to Hercules, from "The Labors of Hercules"',
+    artist: 'Sebald Beham',
+    date: '1542',
     collection: 'The Metropolitan Museum of Art',
-    accessionNumber: '49.97.122',
-    sourceUrl: 'https://www.metmuseum.org/art/collection/search/343592',
+    accessionNumber: '17.3.476',
+    sourceUrl: 'https://www.metmuseum.org/art/collection/search/415099',
     license: 'Public Domain (Met Open Access)',
-    masterSha256: 'a0a563e314baef1e68e178d06101653618b21564ca7bf81b0ef6187dff0159d8',
-    captionShort: 'LAOCOÖN / CA. 1520',
-    alt: 'Marco Dente 约 1515–1527 年铜版画《拉奥孔》，低明度银骨白与炭黑双色校样，呈现被长蛇紧箍挣扎的躯干。',
-    aspectRatio: '2570 / 3175',
-    desktopHotspot: { leftPct: 55, topPct: 50, widthPct: 11, heightPct: 11 },
-    mobileHotspot: { leftPct: 54, topPct: 49, widthPct: 13, heightPct: 12 },
+    masterSha256: '744e86f61c096d84d2ddcd024764b9dac309b2ef4e9ebed047905377c729d882',
+    captionShort: 'SHIRT OF NESSUS / 1542',
+    alt: 'Sebald Beham 1542 年铜版画《Lichas Bringing the Garment of Nessus to Hercules》，炭黑、暗红阴影与银骨白高光校样，描绘使者利卡斯在柱廊前将涅索斯毒衫呈递给赫拉克勒斯。',
+    aspectRatio: '2978 / 2016',
+    desktopHotspot: { leftPct: 45, topPct: 46, widthPct: 11, heightPct: 13 },
+    mobileHotspot: { leftPct: 44, topPct: 45, widthPct: 13, heightPct: 15 },
   },
   'subcutis-closeup': {
     id: 'subcutis-closeup',
-    title: 'Laocoön detail — Arm and hand gripping coil',
-    artist: 'Marco Dente (derivative close-up)',
-    date: 'ca. 1515–1527',
+    title: 'Shirt of Nessus detail — Lichas presenting the poisoned garment',
+    artist: 'Sebald Beham (derivative close-up)',
+    date: '1542',
     collection: 'The Metropolitan Museum of Art',
-    accessionNumber: '49.97.122',
-    sourceUrl: 'https://www.metmuseum.org/art/collection/search/343592',
+    accessionNumber: '17.3.476',
+    sourceUrl: 'https://www.metmuseum.org/art/collection/search/415099',
     license: 'Public Domain (Met Open Access)',
-    masterSha256: 'a0a563e314baef1e68e178d06101653618b21564ca7bf81b0ef6187dff0159d8',
+    masterSha256: '744e86f61c096d84d2ddcd024764b9dac309b2ef4e9ebed047905377c729d882',
     captionShort: 'SUBCUTIS // DETAIL',
-    alt: '经 Bayer 4×4 有序抖动处理的《拉奥孔》手臂与紧握蛇身特写。',
+    alt: '经数字印刷抖动处理（支持 Bayer / Atkinson / Stochastic 预设）的《涅索斯之衫》呈递与领口衣褶局部特写。',
     aspectRatio: '360 / 504',
   },
 };

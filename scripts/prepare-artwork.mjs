@@ -21,6 +21,61 @@ function smoothstep(edge0, edge1, x) {
  * 将铜版画灰度母版映射为双色校样衍生图。
  * 保持铜版画原本“暗线为刻痕、亮面为纸光”的明暗关系，避免人像出现负片感。
  */
+import {
+  PRESET_NAMES,
+  PRINT_PRESETS,
+  isValidPreset,
+  normalizePreset,
+} from '../src/lib/dither-presets.mjs';
+import {
+  renderIcarusGranularPlate,
+  renderIcarusNegativePlate,
+  renderNessusNightPlate,
+  renderSubcutisMultiPreset,
+} from '../src/lib/plate-renderer.mjs';
+
+function parseArtworkCliArgs(argv = process.argv.slice(2)) {
+  let preset = null;
+  let nightPreset = 'none';
+  let help = false;
+
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--help' || arg === '-h') {
+      help = true;
+    } else if (arg === '--preset' && i + 1 < argv.length) {
+      preset = argv[++i];
+    } else if (arg.startsWith('--preset=')) {
+      preset = arg.slice('--preset='.length);
+    } else if (arg === '--night-preset' && i + 1 < argv.length) {
+      nightPreset = argv[++i];
+    } else if (arg.startsWith('--night-preset=')) {
+      nightPreset = arg.slice('--night-preset='.length);
+    } else {
+      throw new Error(`Unknown CLI argument: ${arg}`);
+    }
+  }
+
+  if (preset !== null && !isValidPreset(preset.toLowerCase())) {
+    throw new Error(
+      `Invalid --preset "${preset}". Expected one of: ${PRESET_NAMES.join(', ')}`,
+    );
+  }
+  if (nightPreset !== 'none' && !isValidPreset(nightPreset.toLowerCase())) {
+    throw new Error(
+      `Invalid --night-preset "${nightPreset}". Expected one of: none, ${PRESET_NAMES.join(', ')}`,
+    );
+  }
+
+  return {
+    help,
+    explicitPreset: preset ? normalizePreset(preset) : null,
+    subcutisPreset: preset ? normalizePreset(preset) : 'bayer',
+    granularPreset: preset ? normalizePreset(preset) : 'stochastic',
+    nightPreset: nightPreset === 'none' ? 'none' : normalizePreset(nightPreset),
+  };
+}
+
 async function renderDuotonePlate({
   inputPath,
   crop,
@@ -109,81 +164,6 @@ async function renderDuotonePlate({
   return results;
 }
 
-async function generateSubcutisAssets(inputPath, crop) {
-  const w = 360;
-  const h = 504;
-  const { data } = await sharp(inputPath)
-    .extract(crop)
-    .grayscale()
-    .resize(w, h)
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-
-  // 保持正相明暗关系（高光骨白、刻痕焦黑、边缘余烬红），提高明暗雕塑感
-  const normGray = Buffer.alloc(w * h);
-  for (let i = 0; i < data.length; i++) {
-    const t = clamp01((data[i] - 58) / (212 - 58));
-    normGray[i] = Math.round(Math.pow(t, 1.35) * 255);
-  }
-  const sourceOut = path.join(OUT_DIR, 'subcutis-source.png');
-  await sharp(normGray, { raw: { width: w, height: h, channels: 1 } })
-    .png({ compressionLevel: 9 })
-    .toFile(sourceOut);
-
-  const dw = 220;
-  const dh = 308;
-  const { data: dData } = await sharp(sourceOut)
-    .resize(dw, dh)
-    .grayscale()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-
-  const bayer4 = [
-    [0, 8, 2, 10],
-    [12, 4, 14, 6],
-    [3, 11, 1, 9],
-    [15, 7, 13, 5],
-  ];
-
-  const rgba = Buffer.alloc(dw * dh * 4);
-  for (let y = 0; y < dh; y++) {
-    for (let x = 0; x < dw; x++) {
-      const idx = y * dw + x;
-      const lum = dData[idx] / 255;
-      const threshold = (bayer4[y & 3][x & 3] + 0.5) / 16;
-      const outIdx = idx * 4;
-      if (lum > threshold + 0.12) {
-        // #EBE6DF 高光骨白
-        rgba[outIdx] = 235;
-        rgba[outIdx + 1] = 230;
-        rgba[outIdx + 2] = 223;
-      } else if (lum > threshold - 0.05) {
-        // #C83E26 余烬红边缘过渡
-        rgba[outIdx] = 200;
-        rgba[outIdx + 1] = 62;
-        rgba[outIdx + 2] = 38;
-      } else {
-        // #070606 焦黑阴影
-        rgba[outIdx] = 7;
-        rgba[outIdx + 1] = 6;
-        rgba[outIdx + 2] = 6;
-      }
-      rgba[outIdx + 3] = 255;
-    }
-  }
-
-  const fallbackOut = path.join(OUT_DIR, 'subcutis-dither-fallback.png');
-  await sharp(rgba, { raw: { width: dw, height: dh, channels: 4 } })
-    .resize(440, 616, { kernel: sharp.kernel.nearest })
-    .png({ compressionLevel: 9 })
-    .toFile(fallbackOut);
-
-  return {
-    sourceBytes: fs.statSync(sourceOut).size,
-    fallbackBytes: fs.statSync(fallbackOut).size,
-  };
-}
-
 async function generateGrainTexture() {
   const size = 128;
   const buf = Buffer.alloc(size * size * 4);
@@ -205,11 +185,29 @@ async function generateGrainTexture() {
 }
 
 async function main() {
+  const cli = parseArtworkCliArgs();
+  if (cli.help) {
+    console.log(
+      [
+        'Usage: node scripts/prepare-artwork.mjs [options]',
+        '',
+        'Digital print material presets (--preset):',
+        ...PRESET_NAMES.map((id) => `  - ${id.padEnd(11)} ${PRINT_PRESETS[id].summary} (${PRINT_PRESETS[id].character})`),
+        '',
+        'Options:',
+        '  --preset=<bayer|atkinson|stochastic>         Active preset for Subcutis fallback & Icarus Granular Proof',
+        '  --night-preset=<none|bayer|atkinson|stochastic> Optional halftone screen on Night Shirt of Nessus plate',
+        '  --help                                       Show this help message',
+      ].join('\n'),
+    );
+    return;
+  }
+
   const icarusPath = path.join(MASTERS_DIR, 'icarus-343580.jpg');
   const ixionPath = path.join(MASTERS_DIR, 'ixion-343582.jpg');
-  const laocoonPath = path.join(MASTERS_DIR, 'candidate-343592.jpg');
+  const nessusPath = path.join(MASTERS_DIR, 'candidate-415099.jpg');
 
-  for (const p of [icarusPath, ixionPath, laocoonPath]) {
+  for (const p of [icarusPath, ixionPath, nessusPath]) {
     if (!fs.existsSync(p)) {
       throw new Error(`缺少馆藏原图: ${p}`);
     }
@@ -218,9 +216,6 @@ async function main() {
   const VERMILION = [199, 45, 32]; // #C72D20
   const DEEP_VERMILION = [143, 29, 20]; // #8F1D14
   const IVORY = [255, 248, 239]; // #FFF8EF
-  const CHARCOAL = [13, 12, 11]; // #0D0C0B
-  const NIGHT_CRIMSON_SHADOW = [26, 12, 11]; // 微弱暗红深影
-  const BONE_MUTED = [208, 202, 192]; // 低饱和暗夜骨白纸光
 
   // 1. Icarus：经比较校样确认，正相朱砂印于象牙白保留最高排线真实感与人体立体度
   const icarusDesktopCrop = { left: 320, top: 240, width: 1320, height: 1380 };
@@ -260,6 +255,60 @@ async function main() {
   const oldProof = path.join(OUT_DIR, 'icarus-proof-positive-960.webp');
   if (fs.existsSync(oldProof)) fs.unlinkSync(oldProof);
 
+  // 1b. Icarus 校样 I — Negative Plate（象牙白版画线条与朱砂底色融合）
+  const icarusNegativeDesktop = await renderIcarusNegativePlate({
+    inputPath: icarusPath,
+    crop: icarusDesktopCrop,
+    widths: [640, 960, 1440],
+    outDir: OUT_DIR,
+    outputBase: 'icarus-negative-desktop',
+  });
+  const icarusNegativeMobile = await renderIcarusNegativePlate({
+    inputPath: icarusPath,
+    crop: icarusMobileCrop,
+    widths: [640, 960],
+    outDir: OUT_DIR,
+    outputBase: 'icarus-negative-mobile',
+    roundel: { cx: 0.482, cy: 0.59, r: 0.562, inner: 0.915, outer: 0.985 },
+    focus: {
+      type: 'multi-ellipse',
+      lobes: [
+        { cx: 0.46, cy: 0.56, rx: 0.48, ry: 0.46, inner: 0.64, outer: 1.04, power: 2.1, weight: 1.0 },
+        { cx: 0.16, cy: 0.91, rx: 0.24, ry: 0.18, inner: 0.48, outer: 1.04, power: 2.0, weight: 0.96 },
+        { cx: 0.89, cy: 0.78, rx: 0.18, ry: 0.20, inner: 0.42, outer: 1.02, power: 2.0, weight: 0.94 },
+      ],
+    },
+  });
+
+  // 1c. Icarus 校样 II — Granular Plate（细密颗粒 / 误差扩散抖动，保留人体体积感与边缘消融）
+  const icarusGranularDesktop = await renderIcarusGranularPlate({
+    inputPath: icarusPath,
+    crop: icarusDesktopCrop,
+    widths: [640, 960, 1440],
+    outDir: OUT_DIR,
+    outputBase: 'icarus-granular-desktop',
+    preset: cli.granularPreset,
+  });
+  const icarusGranularMobile = await renderIcarusGranularPlate({
+    inputPath: icarusPath,
+    crop: icarusMobileCrop,
+    widths: [640, 960],
+    outDir: OUT_DIR,
+    outputBase: 'icarus-granular-mobile',
+    preset: cli.granularPreset,
+    roundel: { cx: 0.484, cy: 0.59, r: 0.562, inner: 0.905, outer: 0.975 },
+    focus: {
+      type: 'multi-ellipse',
+      lobes: [
+        { cx: 0.30, cy: 0.56, rx: 0.25, ry: 0.35, inner: 0.46, outer: 1.02, power: 2.0, weight: 1.0 },
+        { cx: 0.56, cy: 0.62, rx: 0.31, ry: 0.25, inner: 0.44, outer: 1.00, power: 2.0, weight: 1.0 },
+        { cx: 0.49, cy: 0.31, rx: 0.21, ry: 0.22, inner: 0.38, outer: 0.98, power: 2.0, weight: 0.92 },
+        { cx: 0.14, cy: 0.89, rx: 0.14, ry: 0.14, inner: 0.24, outer: 0.92, power: 2.0, weight: 0.78 },
+        { cx: 0.83, cy: 0.74, rx: 0.19, ry: 0.17, inner: 0.34, outer: 0.96, power: 2.0, weight: 0.82 },
+      ],
+    },
+  });
+
   // 2. Ixion：完整圆形版画与外圈题字，正相朱砂印于象牙白
   const ixionCrop = { left: 38, top: 20, width: 1860, height: 1860 };
   const ixionPlates = await renderDuotonePlate({
@@ -277,29 +326,36 @@ async function main() {
     quality: 82,
   });
 
-  // 3. Night Hero：Marco Dente《Laocoön》低调明暗对比（高光骨白、刻痕炭黑、四周融入夜色）
-  const laocoonNightCrop = { left: 135, top: 120, width: 2570, height: 3175 };
-  const laocoonNight = await renderDuotonePlate({
-    inputPath: laocoonPath,
-    crop: laocoonNightCrop,
-    blackPoint: 62,
-    whitePoint: 222,
-    gamma: 1.5,
-    inkRgb: CHARCOAL,
-    deepInkRgb: NIGHT_CRIMSON_SHADOW,
-    paperRgb: BONE_MUTED,
-    edgeFade: 0.08,
+  // 3. Night Hero：Sebald Beham《Lichas Bringing the Garment of Nessus to Hercules》（1542，Met 17.3.476）
+  // 高光银骨白、暗红阴影细节、炭黑夜底并融入四边夜色
+  const nessusNightCrop = { left: 95, top: 100, width: 2978, height: 2016 };
+  const nessusNight = await renderNessusNightPlate({
+    inputPath: nessusPath,
+    crop: nessusNightCrop,
     widths: [640, 960, 1280],
-    outputBase: 'laocoon-night',
-    quality: 78,
+    outDir: OUT_DIR,
+    outputBase: 'nessus-night',
+    preset: cli.nightPreset,
+    quality: 86,
   });
 
-  // 4. Subcutis 局部近景（肩颈与紧握蛇身之手）
-  const subcutisInfo = await generateSubcutisAssets(laocoonPath, {
-    left: 1080,
-    top: 880,
-    width: 1000,
-    height: 1400,
+  // 移除已替换的旧版 Laocoön 夜间图（如仍遗留在输出目录）
+  for (const w of [640, 960, 1280]) {
+    const staleLaocoon = path.join(OUT_DIR, `laocoon-night-${w}.webp`);
+    if (fs.existsSync(staleLaocoon)) fs.unlinkSync(staleLaocoon);
+  }
+
+  // 4. Subcutis 局部近景（涅索斯毒衫领口与衣褶交接特写，生成 Bayer / Atkinson / Stochastic 三套预设）
+  const subcutisInfo = await renderSubcutisMultiPreset({
+    inputPath: nessusPath,
+    crop: {
+      left: 1020,
+      top: 530,
+      width: 1120,
+      height: 1568,
+    },
+    outDir: OUT_DIR,
+    defaultPreset: cli.subcutisPreset,
   });
 
   const grainBytes = await generateGrainTexture();
@@ -307,10 +363,18 @@ async function main() {
   console.log(
     JSON.stringify(
       {
+        presetsAvailable: PRESET_NAMES,
+        activeSubcutisPreset: cli.subcutisPreset,
+        activeGranularPreset: cli.granularPreset,
+        activeNightPreset: cli.nightPreset,
         icarusDesktop,
         icarusMobile,
+        icarusNegativeDesktop,
+        icarusNegativeMobile,
+        icarusGranularDesktop,
+        icarusGranularMobile,
         ixionPlates,
-        laocoonNight,
+        nessusNight,
         subcutisInfo,
         grainBytes,
       },
