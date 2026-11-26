@@ -4,6 +4,9 @@ description: "用于验收随笔（ESSAY）衬线排版、宽行高、朱砂标�
 pubDate: 2026-11-18
 category: "essay"
 tags: ["随笔", "排版", "版画"]
+featured: true
+cover: "/assets/writing/noon-engraving-study-cover.webp"
+coverAlt: "Hendrick Goltzius 铜版画《Icarus》局部细节：平行刻线、卷云纹理与强逆光影调"
 draft: false
 ---
 

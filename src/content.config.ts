@@ -26,6 +26,9 @@ const articleSchema = (expectedCategory: 'tech' | 'essay') =>
     updatedDate: z.coerce.date().optional(),
     category: z.literal(expectedCategory),
     tags: z.array(z.string().min(1)).default([]),
+    featured: z.boolean().default(false),
+    cover: safeExternalOrRelativeUrl.optional().default(''),
+    coverAlt: z.string().optional().default(''),
     draft: z.boolean().default(false),
     toc: z.boolean().optional(),
   });

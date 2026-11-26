@@ -61,14 +61,47 @@ test.describe('Bandiera 公开表层功能、视觉与响应式验证', () => {
     expect(dayBleedMetrics.canvasRight).toBeGreaterThan(dayBleedMetrics.viewportWidth);
     expect(dayBleedMetrics.canvasBottom).toBeGreaterThan(dayBleedMetrics.heroBottom);
     expect(dayBleedMetrics.captionBottom).toBeLessThanOrEqual(dayBleedMetrics.heroBottom);
-    await expect(page.locator('footer')).toContainText('53.601.338(4)');
+    await expect(page.locator('#contact')).toContainText('53.601.338(4)');
+
+    await page.locator('#projects').scrollIntoViewIfNeeded();
+    const projectEvidenceLoaded = await page
+      .locator('#projects .case-study-media img')
+      .evaluateAll((imgs) => imgs.length === 2 && imgs.every((img) => img.complete && img.naturalWidth > 0));
+    expect(projectEvidenceLoaded).toBe(true);
+    await expect(page.locator('#projects .case-study').first()).toHaveCSS('border-left-width', '0px');
+    await page.locator('#projects').screenshot({ path: path.join(SCREENSHOT_DIR, 'home-projects-desktop.png') });
+
+    await page.locator('#writing').scrollIntoViewIfNeeded();
+    const writingCoverLoaded = await page
+      .locator('#home-writing-featured img')
+      .evaluateAll((imgs) => imgs.length === 2 && imgs.every((img) => img.complete && img.naturalWidth > 0));
+    expect(writingCoverLoaded).toBe(true);
+    expect(await page.locator('#home-writing-list .writing-row').count()).toBe(3);
+    await page.locator('#writing').screenshot({ path: path.join(SCREENSHOT_DIR, 'home-writing-desktop.png') });
 
     await page.locator('#interlude').scrollIntoViewIfNeeded();
     await page.waitForTimeout(200);
-    const ixionLoaded = await page
-      .locator('#interlude img')
-      .evaluate((img) => img.complete && img.naturalWidth > 0);
-    expect(ixionLoaded).toBe(true);
+    const ixionMetrics = await page.locator('#interlude img').evaluate((img) => ({
+      loaded: img.complete && img.naturalWidth > 0,
+      width: img.getBoundingClientRect().width,
+      parentBorderWidth: getComputedStyle(img.parentElement).borderTopWidth,
+    }));
+    expect(ixionMetrics.loaded).toBe(true);
+    expect(ixionMetrics.parentBorderWidth).toBe('0px');
+    expect(ixionMetrics.width).toBeGreaterThanOrEqual(680);
+    await page.locator('#interlude').screenshot({ path: path.join(SCREENSHOT_DIR, 'home-ixion-desktop.png') });
+
+    await page.locator('#contact').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(150);
+    const colophonMetrics = await page.locator('.footer-wordmark-wrap').evaluate((wrap) => {
+      const line = wrap.querySelector('.footer-colophon-wordmark-line');
+      return {
+        wrapWidth: wrap.getBoundingClientRect().width,
+        lineWidth: line ? line.getBoundingClientRect().width : 0,
+      };
+    });
+    expect(colophonMetrics.lineWidth).toBeGreaterThanOrEqual(colophonMetrics.wrapWidth * 0.85);
+    await page.locator('#contact').screenshot({ path: path.join(SCREENSHOT_DIR, 'home-footer-desktop.png') });
 
     // 确认隐藏热区尺寸 >= 44x44
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -78,8 +111,9 @@ test.describe('Bandiera 公开表层功能、视觉与响应式验证', () => {
     expect(hsBox.width).toBeGreaterThanOrEqual(44);
     expect(hsBox.height).toBeGreaterThanOrEqual(44);
 
-    // 截图保留日间首屏审核
+    // 截图保留日间首屏与整页审核
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'home-day-desktop.png') });
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'full-day-home.png'), fullPage: true });
 
     // 2. 滚动完全离开 Hero 后顶栏应切回纸面色
     await page.locator('#experience').scrollIntoViewIfNeeded();
@@ -122,6 +156,7 @@ test.describe('Bandiera 公开表层功能、视觉与响应式验证', () => {
     expect(nightArtMetrics.figureHeight).toBeGreaterThanOrEqual(680);
 
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'home-night-desktop.png') });
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'full-night-home.png'), fullPage: true });
 
     // 刷新页面后应保持夜间主题
     await page.reload();
@@ -151,9 +186,9 @@ test.describe('Bandiera 公开表层功能、视觉与响应式验证', () => {
     // 博客页分类与标签筛选
     await page.goto('/blog');
     await page.getByRole('button', { name: 'ESSAY', exact: true }).click();
-    await expect(page.locator('#blog-result-count')).toContainText('1 ENTRIES');
+    await expect(page.locator('#blog-result-count')).toContainText('2 ENTRIES');
     await page.getByRole('button', { name: 'ALL', exact: true }).click();
-    await expect(page.locator('#blog-result-count')).toContainText('3 ENTRIES');
+    await expect(page.locator('#blog-result-count')).toContainText('5 ENTRIES');
 
     // 文章页 KaTeX + Shiki + TOC + 复制按钮
     await page.goto('/blog/placeholder-kv-cache-notes');

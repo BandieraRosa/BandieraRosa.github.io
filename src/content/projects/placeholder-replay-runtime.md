@@ -6,6 +6,9 @@ role: "Core Architecture & C++ Runtime"
 stack: ["C++20", "CUDA", "Linux io_uring", "FlatBuffers"]
 repoUrl: "https://github.com/bandiera-placeholder/replay-runtime"
 demoUrl: ""
+image: "/assets/projects/replay-runtime-evidence.webp"
+imageAlt: "Deterministic Replay Runtime 系统数据流架构与 100,000 帧 P99 调度抖动实测折线（P50 41.6μs、P99 164.2μs < 180μs SLO 上限）"
+imageCaption: "FIG. 01 // ZERO-COPY MMAP RING ARCHITECTURE & P99 JITTER TRACE (< 180μs SLO)"
 featured: true
 draft: false
 metrics:

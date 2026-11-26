@@ -5,7 +5,7 @@ import { siteConfig } from '../../config/site';
 
 <footer
   id="contact"
-  class="section-band"
+  class="section-band footer-colophon"
   data-palette="vermilion"
   data-anchor-section="contact"
   aria-labelledby="contact-heading"
@@ -14,17 +14,19 @@ import { siteConfig } from '../../config/site';
     <div class="flex flex-col gap-10">
       <div class="flex flex-wrap items-baseline justify-between gap-4 border-b border-[var(--border-hairline)] pb-6">
         <div>
-          <p class="font-mono-meta uppercase m-0" lang="en">04 / CONTACT &amp; FOOTER</p>
-          <h2 id="contact-heading" class="section-heading-display" lang="en">
+          <p class="font-mono-meta uppercase m-0" lang="en">04 / COLOPHON &amp; CORRESPONDENCE</p>
+          <h2 id="contact-heading" class="section-heading-display italic" lang="en">
             Correspondence.
           </h2>
         </div>
 
-        <a href="#top" class="btn-outline" lang="en">BACK TO TOP ↑</a>
+        <a href="#top" class="hero-secondary-link" lang="en">
+          <span class="hero-secondary-link-text">BACK TO TOP <span aria-hidden="true">↑</span></span>
+        </a>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
-        <div class="flex flex-col gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+        <div class="md:col-span-5 flex flex-col gap-4">
           <p class="font-mono-meta uppercase m-0" lang="en">DIRECT CHANNELS</p>
           <div class="flex flex-wrap items-center gap-3">
             <a
@@ -35,7 +37,7 @@ import { siteConfig } from '../../config/site';
             </a>
             <button
               type="button"
-              class="btn-outline min-h-[36px] px-3 py-1 text-xs js-copy-email"
+              class="btn-outline min-h-[34px] px-2.5 py-1 text-xs js-copy-email"
               data-copy-text={siteConfig.contact.email}
               aria-live="polite"
               lang="en"
@@ -56,7 +58,7 @@ import { siteConfig } from '../../config/site';
           </div>
         </div>
 
-        <div class="flex flex-col gap-2 text-xs leading-relaxed">
+        <div class="md:col-span-7 flex flex-col gap-2.5 text-xs leading-relaxed">
           <p class="font-mono-meta uppercase m-0" lang="en">ARTWORK PROVENANCE</p>
           <p class="m-0">
             Day hero:
@@ -81,11 +83,45 @@ import { siteConfig } from '../../config/site';
 
       <div class="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-hairline)] pt-5 text-xs font-mono-meta">
         <span>© {new Date().getFullYear()} {siteConfig.contact.copyrightOwner}</span>
-        <span class="art-day-only" lang="en">BANDIERA — PUBLIC ARCHIVE</span>
+        <span class="art-day-only" lang="en">BANDIERA — PUBLIC ARCHIVE · ISSUE 02</span>
         <span class="art-night-only italic font-display text-base" lang="en">
           Worn too close to the skin.
         </span>
       </div>
     </div>
+
+    <div class="footer-wordmark-wrap" aria-hidden="true">
+      <p class="footer-colophon-wordmark font-display m-0" lang="en">
+        <span class="footer-colophon-wordmark-line">{siteConfig.brand}</span>
+      </p>
+    </div>
   </div>
 </footer>
+
+<script>
+  if (!CSS.supports('text-fit', 'grow per-line-all')) {
+    const fitColophon = (wrap: HTMLElement) => {
+      const line = wrap.querySelector<HTMLElement>('.footer-colophon-wordmark-line');
+      if (!line) return;
+      line.style.removeProperty('--wordmark-scale');
+      const available = wrap.clientWidth;
+      const intrinsic = line.offsetWidth;
+      if (available > 0 && intrinsic > 0) {
+        const scale = Math.min((available / intrinsic) * 0.98, 12);
+        line.style.setProperty('--wordmark-scale', String(scale));
+      }
+    };
+
+    const wraps = document.querySelectorAll<HTMLElement>('.footer-wordmark-wrap');
+    const resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.target instanceof HTMLElement) fitColophon(entry.target);
+      }
+    });
+
+    wraps.forEach((wrap) => {
+      resizeObserver.observe(wrap);
+      document.fonts?.ready?.then(() => fitColophon(wrap));
+    });
+  }
+</script>

@@ -1,5 +1,6 @@
 ---
 import type { ProjectEntry } from '../../lib/content';
+import CaseStudyItem from '../projects/CaseStudyItem.astro';
 
 interface Props {
   projects: ProjectEntry[];
@@ -25,8 +26,8 @@ const featured = projects.filter((p) => p.data.featured).slice(0, 4);
           Selected works.
         </h2>
       </div>
-      <a href="/projects" class="btn-outline" lang="en">
-        VIEW ALL PROJECTS →
+      <a href="/projects" class="hero-secondary-link" lang="en">
+        <span class="hero-secondary-link-text">VIEW ALL PROJECTS <span aria-hidden="true">→</span></span>
       </a>
     </div>
 
@@ -35,79 +36,7 @@ const featured = projects.filter((p) => p.data.featured).slice(0, 4);
     ) : (
       <div class="projects-grid">
         {featured.map((project, idx) => (
-          <article class="project-card" data-magnetic-zone>
-            <div class="magnetic-visual-inner flex flex-col gap-4">
-              {project.data.image && (
-                <figure class="m-0 border border-[var(--border-hairline)] bg-[var(--bg-primary)] overflow-hidden">
-                  <img
-                    src={project.data.image}
-                    alt={project.data.imageAlt || project.data.title}
-                    loading="lazy"
-                    decoding="async"
-                    width="800"
-                    height="450"
-                    class="block w-full aspect-[16/9] object-cover"
-                  />
-                </figure>
-              )}
-
-              <div class="flex items-center justify-between gap-2 font-mono-meta text-xs text-[var(--text-muted)]">
-                <span class="text-[var(--accent-text)]" lang="en">
-                  {String(project.data.order || idx + 1).padStart(2, '0')}
-                </span>
-                <span>{project.data.role}</span>
-              </div>
-
-              <div>
-                <h3 class="m-0 text-xl font-semibold leading-snug">
-                  <a
-                    href={`/projects/${project.id}`}
-                    class="no-underline hover:underline text-[var(--text-primary)]"
-                  >
-                    {project.data.title}
-                  </a>
-                </h3>
-                <p class="mt-2 mb-0 text-sm text-[var(--text-muted)] leading-relaxed">
-                  {project.data.summary}
-                </p>
-              </div>
-
-              {project.data.metrics.length > 0 && (
-                <ul class="list-none m-0 p-0 flex flex-col gap-1 text-xs border-l-2 border-[var(--border-hairline)] pl-3">
-                  {project.data.metrics.map((m) => (
-                    <li>{m}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border-hairline)]">
-              <ul class="list-none m-0 p-0 flex flex-wrap gap-1.5" aria-label="技术栈">
-                {project.data.stack.map((tech) => (
-                  <li class="font-mono-meta text-xs px-2 py-0.5 border border-[var(--border-hairline)] text-[var(--text-muted)]">
-                    {tech}
-                  </li>
-                ))}
-              </ul>
-
-              <div class="flex items-center gap-3 font-mono-meta text-xs">
-                <a href={`/projects/${project.id}`} class="underline underline-offset-4 text-[var(--text-primary)]" lang="en">
-                  CASE STUDY →
-                </a>
-                {project.data.repoUrl && (
-                  <a
-                    href={project.data.repoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="underline underline-offset-4 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                    lang="en"
-                  >
-                    REPO ↗
-                  </a>
-                )}
-              </div>
-            </div>
-          </article>
+          <CaseStudyItem project={project} index={idx} headingTag="h3" />
         ))}
       </div>
     )}

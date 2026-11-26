@@ -6,6 +6,9 @@ role: "Algorithm & GPU Kernel"
 stack: ["Rust", "WGPU", "ROS 2", "Eigen"]
 repoUrl: ""
 demoUrl: ""
+image: "/assets/projects/voxel-mapping-evidence.webp"
+imageAlt: "Sparse Voxel Mapping Pipeline 稀疏体素块占用切片与 WGPU 计算管线各 Pass 耗时分布（总帧时 1.94ms < 2.40ms 预算）"
+imageCaption: "FIG. 02 // 128³ SPARSE VOXEL SLICE & WGPU COMPUTE PASS PROFILE (1.94ms / 2.40ms)"
 featured: true
 draft: false
 metrics:

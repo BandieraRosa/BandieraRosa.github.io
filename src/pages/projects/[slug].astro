@@ -37,22 +37,20 @@ const { Content } = await render(project);
           {project.data.summary}
         </p>
 
-        <div class="mt-6 flex flex-wrap items-center justify-between gap-4">
-          <ul class="list-none m-0 p-0 flex flex-wrap gap-2" aria-label="项目技术栈">
+        <div class="mt-6 flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-[var(--border-hairline)]">
+          <ul class="case-study-stack list-none m-0 p-0 font-mono-meta text-xs text-[var(--text-muted)]" aria-label="项目技术栈">
             {project.data.stack.map((tech) => (
-              <li class="font-mono-meta text-xs px-2.5 py-1 border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-                {tech}
-              </li>
+              <li>{tech}</li>
             ))}
           </ul>
 
-          <div class="flex flex-wrap gap-3">
+          <div class="flex flex-wrap gap-4 font-mono-meta text-xs">
             {project.data.repoUrl && (
               <a
                 href={project.data.repoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="btn-outline min-h-[40px] px-4 py-1.5 text-xs"
+                class="editorial-inline-link"
                 lang="en"
               >
                 REPOSITORY ↗
@@ -63,7 +61,7 @@ const { Content } = await render(project);
                 href={project.data.demoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="btn-solid min-h-[40px] px-4 py-1.5 text-xs"
+                class="editorial-inline-link"
                 lang="en"
               >
                 LIVE DEMO ↗

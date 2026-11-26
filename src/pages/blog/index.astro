@@ -84,18 +84,23 @@ const tags = getAllTags(posts);
       <div id="blog-posts-list">
         {posts.map((post) => (
           <article
-            class="writing-row js-blog-item"
+            class="writing-row writing-index-row js-blog-item"
             data-category={post.data.category}
             data-tags={JSON.stringify(post.data.tags)}
           >
             <time class="font-mono-meta text-xs text-[var(--text-muted)]" datetime={post.data.pubDate.toISOString()}>
               {formatDateDot(post.data.pubDate)}
             </time>
-            <span class="font-mono-meta text-xs uppercase px-1.5 py-0.5 border border-[var(--border-hairline)] w-fit" lang="en">
+            <span class="font-mono-meta text-xs uppercase text-[var(--accent-text)] w-fit" lang="en">
               {post.data.category}
             </span>
             <div class="min-w-0">
-              <h2 class="m-0 text-lg font-medium leading-snug break-words">
+              <h2
+                class:list={[
+                  'm-0 text-lg leading-snug break-words',
+                  post.data.category === 'essay' ? 'font-zh-heading-serif font-normal' : 'font-medium',
+                ]}
+              >
                 <a
                   href={`/blog/${post.id}`}
                   class="no-underline hover:underline text-[var(--text-primary)]"
@@ -106,12 +111,25 @@ const tags = getAllTags(posts);
               <p class="mt-1 mb-0 text-sm text-[var(--text-muted)] leading-relaxed">
                 {post.data.description}
               </p>
+              {post.data.tags.length > 0 && (
+                <div class="mt-2 flex flex-wrap gap-2">
+                  {post.data.tags.map((tag) => (
+                    <span class="font-mono-meta text-xs text-[var(--text-muted)]">#{tag}</span>
+                  ))}
+                </div>
+              )}
             </div>
-            <div class="flex flex-wrap gap-1.5">
-              {post.data.tags.map((tag) => (
-                <span class="font-mono-meta text-xs text-[var(--text-muted)]">#{tag}</span>
-              ))}
-            </div>
+            {post.data.cover && (
+              <img
+                src={post.data.cover}
+                alt={post.data.coverAlt || post.data.title}
+                loading="lazy"
+                decoding="async"
+                width="1200"
+                height="780"
+                class="writing-index-cover block w-full aspect-[15/10] object-cover"
+              />
+            )}
           </article>
         ))}
       </div>

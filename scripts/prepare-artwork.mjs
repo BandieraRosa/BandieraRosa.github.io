@@ -32,6 +32,7 @@ import {
   renderNessusNightPlate,
   renderSubcutisMultiPreset,
 } from '../src/lib/plate-renderer.mjs';
+import { renderEditorialAssets } from './render-editorial-plates.mjs';
 
 function parseArtworkCliArgs(argv = process.argv.slice(2)) {
   let preset = null;
@@ -85,9 +86,11 @@ async function renderDuotonePlate({
   deepInkRgb = null,
   edgeFade = null,
   circleMask = null,
+  transparentOutsideCircle = false,
   widths,
   outputBase,
   quality = 82,
+  alphaQuality = 86,
 }) {
   const img = sharp(inputPath).extract(crop).grayscale();
   const { data, info } = await img.raw().toBuffer({ resolveWithObject: true });
@@ -102,13 +105,18 @@ async function renderDuotonePlate({
       let t = clamp01((lum - blackPoint) / (whitePoint - blackPoint));
       t = Math.pow(t, gamma);
 
+      let alpha = 255;
       if (circleMask) {
         const origX = crop.left + x;
         const origY = crop.top + y;
         const dist = Math.hypot(origX - circleMask.cx, origY - circleMask.cy);
         if (dist > circleMask.radius) {
           const edgeAlpha = clamp01(1 - (dist - circleMask.radius) / (circleMask.feather || 4));
-          t = 1 - (1 - t) * edgeAlpha;
+          if (transparentOutsideCircle) {
+            alpha = Math.round(255 * edgeAlpha);
+          } else {
+            t = 1 - (1 - t) * edgeAlpha;
+          }
         }
       }
 
@@ -137,7 +145,7 @@ async function renderDuotonePlate({
       rgba[outIdx] = r;
       rgba[outIdx + 1] = g;
       rgba[outIdx + 2] = b;
-      rgba[outIdx + 3] = 255;
+      rgba[outIdx + 3] = alpha;
     }
   }
 
@@ -152,7 +160,7 @@ async function renderDuotonePlate({
     await basePipeline
       .clone()
       .resize({ width: w, withoutEnlargement: true })
-      .webp({ quality, effort: 5 })
+      .webp(transparentOutsideCircle ? { quality, alphaQuality, effort: 5 } : { quality, effort: 5 })
       .toFile(outPath);
 
     const stat = fs.statSync(outPath);
@@ -254,7 +262,7 @@ async function main() {
   const oldProof = path.join(OUT_DIR, 'icarus-proof-positive-960.webp');
   if (fs.existsSync(oldProof)) fs.unlinkSync(oldProof);
 
-  // 2. Ixion：完整圆形版画与外圈题字，正相朱砂印于象牙白
+  // 2. Ixion：完整圆形版画与外圈题字，圆外透明羽化以便直接融入纸面底色
   const ixionCrop = { left: 38, top: 20, width: 1860, height: 1860 };
   const ixionPlates = await renderDuotonePlate({
     inputPath: ixionPath,
@@ -266,9 +274,10 @@ async function main() {
     deepInkRgb: DEEP_VERMILION,
     paperRgb: IVORY,
     circleMask: { cx: 969, cy: 948, radius: 912, feather: 6 },
+    transparentOutsideCircle: true,
     widths: [640, 960, 1440],
     outputBase: 'ixion-day',
-    quality: 82,
+    quality: 84,
   });
 
   // 3. Night Hero：Hendrick Goltzius《Hercules and Cacus》（1588 明暗木刻版画，CMA 1975.60）
@@ -306,6 +315,7 @@ async function main() {
   });
 
   const grainBytes = await generateGrainTexture();
+  const editorialAssets = await renderEditorialAssets({ rootDir: ROOT, icarusMasterPath: icarusPath });
 
   console.log(
     JSON.stringify(
@@ -318,6 +328,7 @@ async function main() {
         ixionPlates,
         herculesNight,
         subcutisInfo,
+        editorialAssets,
         grainBytes,
       },
       null,

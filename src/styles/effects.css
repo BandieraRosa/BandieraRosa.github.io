@@ -79,7 +79,6 @@ html.is-theme-switching *::after {
 :root[data-theme="night"] .project-card:hover,
 :root[data-theme="night"] .writing-row:hover {
   border-color: var(--accent-hot);
-  box-shadow: inset 0 -1px 0 0 rgba(200, 62, 38, 0.55);
 }
 
 :root[data-theme="night"] .nav-item-link:hover,

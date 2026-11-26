@@ -5,6 +5,9 @@ pubDate: 2026-11-20
 updatedDate: 2026-11-24
 category: "tech"
 tags: ["CUDA", "LLM", "Systems", "量化"]
+featured: true
+cover: "/assets/writing/kv-cache-bandwidth-cover.webp"
+coverAlt: "HBM 带宽受限下的 Roofline 曲线与 UINT8 压缩 INT4 反量化位布局图解"
 draft: false
 toc: true
 ---

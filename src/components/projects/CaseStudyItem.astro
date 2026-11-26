@@ -1,0 +1,95 @@
+---
+import type { ProjectEntry } from '../../lib/content';
+
+interface Props {
+  project: ProjectEntry;
+  index: number;
+  headingTag?: 'h2' | 'h3';
+}
+
+const { project, index, headingTag = 'h3' } = Astro.props;
+const Heading = headingTag;
+const numLabel = `NO. ${String(project.data.order || index + 1).padStart(2, '0')}`;
+---
+
+<article class="case-study project-card" data-magnetic-zone>
+  {project.data.image && (
+    <figure class="case-study-media m-0">
+      <img
+        src={project.data.image}
+        alt={project.data.imageAlt || project.data.title}
+        loading="lazy"
+        decoding="async"
+        width="1200"
+        height="750"
+        class="block w-full aspect-[16/10] object-cover"
+      />
+    </figure>
+  )}
+
+  <header class="case-study-header">
+    <div class="case-study-meta font-mono-meta text-xs text-[var(--text-muted)]">
+      <span class="text-[var(--accent-text)]" lang="en">{numLabel}</span>
+      <span>{project.data.role}</span>
+    </div>
+
+    <Heading class="case-study-title m-0 text-xl md:text-2xl font-semibold leading-snug">
+      <a href={`/projects/${project.id}`} class="case-study-link">
+        {project.data.title}
+        <span aria-hidden="true" class="case-study-arrow">→</span>
+      </a>
+    </Heading>
+  </header>
+
+  <div class="case-study-body">
+    <p class="m-0 text-sm text-[var(--text-muted)] leading-relaxed">
+      {project.data.summary}
+    </p>
+
+    {project.data.metrics.length > 0 && (
+      <ul class="case-study-metrics list-none m-0 p-0 flex flex-col gap-1 text-xs text-[var(--text-primary)]">
+        {project.data.metrics.map((metric) => (
+          <li class="flex gap-2">
+            <span aria-hidden="true" class="text-[var(--accent-text)]">—</span>
+            <span>{metric}</span>
+          </li>
+        ))}
+      </ul>
+    )}
+  </div>
+
+  <footer class="case-study-footer">
+    <ul class="case-study-stack list-none m-0 p-0 font-mono-meta text-xs text-[var(--text-muted)]" aria-label="技术栈">
+      {project.data.stack.map((tech) => (
+        <li>{tech}</li>
+      ))}
+    </ul>
+
+    {(project.data.repoUrl || project.data.demoUrl) && (
+      <div class="case-study-external font-mono-meta text-xs">
+        {project.data.repoUrl && (
+          <a
+            href={project.data.repoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="editorial-inline-link"
+            lang="en"
+          >
+            REPO ↗
+          </a>
+        )}
+        {project.data.demoUrl && (
+          <a
+            href={project.data.demoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="editorial-inline-link"
+            lang="en"
+          >
+            DEMO ↗
+          </a>
+        )}
+      </div>
+    )}
+  </footer>
+</article>
