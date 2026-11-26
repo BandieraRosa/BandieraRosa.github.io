@@ -212,24 +212,38 @@
   }
 }
 
-/* Hero 双栏：日间自由延展右侧画布（无垂直分隔线），夜间 55% / 45% */
+/* Hero：日间打破双栏，文图共处同一视口出血舞台；夜间维持终端口袋 + 纵深分割线 */
 .hero-section {
   position: relative;
-  overflow-x: clip;
+  overflow: clip;
   background-color: var(--bg-primary);
   color: var(--text-primary);
   border-bottom: 1px solid var(--border-hairline);
 }
 
+.hero-stage {
+  min-height: calc(100svh - var(--nav-height));
+  min-height: calc(100dvh - var(--nav-height));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+:root[data-theme="night"] .hero-stage {
+  align-items: stretch;
+}
+
 .hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
-  min-height: calc(100svh - var(--nav-height));
-  align-items: stretch;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
 }
 
 :root[data-theme="night"] .hero-grid {
   grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+  min-height: calc(100svh - var(--nav-height));
+  min-height: calc(100dvh - var(--nav-height));
+  align-items: stretch;
 }
 
 .hero-copy-col {
@@ -237,10 +251,79 @@
   z-index: 2;
   display: flex;
   flex-direction: column;
+  justify-content: center;
+  padding-block: clamp(2.5rem, 6dvh, 4.5rem) clamp(4.25rem, 8dvh, 5.75rem);
+  gap: 1.75rem;
+  pointer-events: none;
+}
+
+.hero-copy-col > div {
+  pointer-events: none;
+}
+
+.hero-title > span,
+.hero-copy-prose,
+.hero-cta-row {
+  width: fit-content;
+  max-width: 100%;
+  pointer-events: auto;
+}
+
+.hero-terminal-card {
+  pointer-events: auto;
+}
+
+:root[data-theme="night"] .hero-copy-col {
   justify-content: space-between;
   padding-block: clamp(2rem, 4.5vw, 4rem);
   padding-right: clamp(1rem, 2.8vw, 2.75rem);
-  gap: 1.75rem;
+}
+
+.hero-copy-prose {
+  max-width: min(100%, clamp(20rem, 29vw, 26.5rem));
+}
+
+:root[data-theme="night"] .hero-copy-prose {
+  max-width: 32rem;
+}
+
+.hero-day-canvas {
+  position: relative;
+  width: 100%;
+}
+
+.icarus-day-caption {
+  margin: 0;
+  letter-spacing: 0.08em;
+}
+
+@media (min-width: 961px) {
+  .hero-day-bleed,
+  .icarus-day-figure {
+    position: static;
+    pointer-events: none;
+  }
+
+  .hero-day-canvas {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: clamp(-0.75rem, 0.4dvh, 0.5rem);
+    inset-inline-end: calc(-1 * clamp(40px, 5vw, 96px));
+    width: clamp(680px, 75vw, 1320px);
+    max-width: none;
+    pointer-events: none;
+  }
+
+  .icarus-day-caption {
+    position: absolute;
+    z-index: 2;
+    inset-block-end: clamp(1.25rem, 2.5dvh, 2rem);
+    inset-inline-start: max(
+      clamp(20px, 5vw, 72px),
+      calc((100% - var(--container-max)) / 2 + clamp(20px, 5vw, 72px))
+    );
+    pointer-events: auto;
+  }
 }
 
 .hero-art-col {
@@ -253,18 +336,6 @@
   border-left: 0;
 }
 
-:root[data-theme="day"] .hero-art-col {
-  justify-content: flex-end;
-  padding-block: clamp(0.5rem, 1.1vw, 1rem);
-  margin-right: calc(-1 * clamp(0px, 3vw, 48px));
-}
-
-.icarus-day-figure {
-  width: 100%;
-  max-width: min(100%, calc((100svh - var(--nav-height) - 4.75rem) * 0.9565));
-  margin-left: auto;
-}
-
 :root[data-theme="night"] .hero-art-col {
   padding-block: clamp(0.5rem, 1.1vw, 1rem);
   padding-left: clamp(1rem, 2.5vw, 2rem);
@@ -273,13 +344,13 @@
 
 .hercules-night-figure {
   width: 100%;
-  max-width: min(100%, calc((100svh - var(--nav-height) - 4.75rem) * 0.6623));
+  max-width: min(100%, calc((100dvh - var(--nav-height) - 4.75rem) * 0.6623));
   margin-inline: auto;
 }
 
 .hero-title {
-  font-size: clamp(4.25rem, 8.2vw, 8rem);
-  line-height: 0.94;
+  font-size: clamp(4.25rem, 8.8vw, 8.5rem);
+  line-height: 0.92;
   letter-spacing: -0.025em;
   margin: 0.5rem 0 1.25rem;
 }
@@ -291,8 +362,34 @@
 .hero-cta-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.85rem;
+  gap: 1.35rem;
   align-items: center;
+}
+
+.hero-secondary-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.25rem 0.15rem;
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.hero-secondary-link-text {
+  display: inline-block;
+  padding-bottom: 0.22rem;
+  border-bottom: 1px solid var(--border-hairline);
+  transition: border-color 150ms ease, color 150ms ease;
+}
+
+.hero-secondary-link:hover .hero-secondary-link-text,
+.hero-secondary-link:focus-visible .hero-secondary-link-text {
+  border-bottom-color: currentColor;
 }
 
 .btn-solid {
@@ -381,18 +478,52 @@
 }
 
 @media (max-width: 960px) {
+  .hero-stage {
+    min-height: auto;
+    justify-content: flex-start;
+  }
+
   .hero-grid,
   :root[data-theme="night"] .hero-grid {
     grid-template-columns: 1fr;
     min-height: auto;
   }
 
-  .hero-copy-col {
+  .hero-copy-col,
+  :root[data-theme="night"] .hero-copy-col {
+    padding-block: clamp(1.75rem, 4.5vw, 3rem) 1rem;
     padding-right: 0;
   }
 
+  .hero-copy-prose,
+  :root[data-theme="night"] .hero-copy-prose {
+    max-width: 32rem;
+  }
+
+  .hero-day-bleed {
+    margin-top: -0.25rem;
+  }
+
+  .icarus-day-figure {
+    position: relative;
+  }
+
+  .hero-day-canvas {
+    width: 112%;
+    margin-inline-start: 4%;
+    margin-inline-end: -16%;
+    margin-block-end: -10%;
+    pointer-events: none;
+  }
+
+  .icarus-day-caption {
+    position: relative;
+    z-index: 2;
+    padding-inline: clamp(20px, 4.5vw, 36px);
+    padding-block-end: 1.15rem;
+  }
+
   .hero-art-col,
-  :root[data-theme="day"] .hero-art-col,
   :root[data-theme="night"] .hero-art-col {
     margin-right: 0;
     padding-left: 0;
@@ -400,12 +531,6 @@
     border-top: 1px solid var(--border-hairline);
   }
 
-  :root[data-theme="day"] .hero-art-col {
-    border-top: 0;
-    padding-top: 0;
-  }
-
-  .icarus-day-figure,
   .hercules-night-figure {
     max-width: 100%;
     margin-inline: auto;
@@ -415,6 +540,10 @@
 @media (max-width: 767px) {
   .hero-title {
     font-size: clamp(3rem, 11vw, 4.25rem);
+  }
+
+  .icarus-day-caption {
+    padding-inline: clamp(16px, 5vw, 24px);
   }
 }
 

@@ -10,17 +10,17 @@ const meta = artworks.icarus;
   data-art-stage="icarus"
   data-icarus-proof="luminous-granular"
 >
-  <div class="relative bg-transparent overflow-hidden">
+  <div class="hero-day-canvas relative bg-transparent">
     <picture>
       <source
         media="(max-width: 767px)"
         srcset="/assets/engravings/icarus-luminous-granular-mobile-640.webp 640w, /assets/engravings/icarus-luminous-granular-mobile-960.webp 960w"
-        sizes="(max-width: 767px) 92vw"
+        sizes="(max-width: 767px) 110vw"
       />
       <img
         src="/assets/engravings/icarus-luminous-granular-desktop-960.webp"
         srcset="/assets/engravings/icarus-luminous-granular-desktop-640.webp 640w, /assets/engravings/icarus-luminous-granular-desktop-960.webp 960w, /assets/engravings/icarus-luminous-granular-desktop-1440.webp 1320w"
-        sizes="(max-width: 960px) 92vw, 58vw"
+        sizes="(max-width: 960px) 110vw, 72vw"
         width="1320"
         height="1380"
         alt={meta.alt}
@@ -40,8 +40,7 @@ const meta = artworks.icarus;
     )}
   </div>
 
-  <figcaption class="mt-3 pr-2 md:pr-8 flex flex-wrap items-center justify-between gap-2 font-mono-meta text-xs text-[#FFF8EF]">
-    <span lang="en">{meta.captionShort}</span>
-    <span>HENDRICK GOLTZIUS · MET {meta.accessionNumber}</span>
+  <figcaption class="icarus-day-caption font-mono-meta text-xs text-[#FFF8EF]" lang="en">
+    {meta.captionShort}
   </figcaption>
 </figure>

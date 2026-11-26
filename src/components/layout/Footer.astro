@@ -59,20 +59,22 @@ import { siteConfig } from '../../config/site';
         <div class="flex flex-col gap-2 text-xs leading-relaxed">
           <p class="font-mono-meta uppercase m-0" lang="en">ARTWORK PROVENANCE</p>
           <p class="m-0">
-            Day plates:
+            Day hero:
             <a href={artworks.icarus.sourceUrl} target="_blank" rel="noopener noreferrer" class="underline">
-              <em>Icarus</em> ({artworks.icarus.date}, {artworks.icarus.accessionNumber})
-            </a>
-            &amp;
-            <a href={artworks.ixion.sourceUrl} target="_blank" rel="noopener noreferrer" class="underline">
-              <em>Ixion</em> ({artworks.ixion.date}, {artworks.ixion.accessionNumber})
-            </a>, Hendrick Goltzius, {artworks.icarus.collection}, Public Domain.
+              <em>{artworks.icarus.title}</em> ({artworks.icarus.date}, MET {artworks.icarus.accessionNumber})
+            </a>, {artworks.icarus.artist}, {artworks.icarus.collection}, {artworks.icarus.license} (Luminous Granular Plate).
           </p>
           <p class="m-0">
-            Night plate:
+            Day interlude:
+            <a href={artworks.ixion.sourceUrl} target="_blank" rel="noopener noreferrer" class="underline">
+              <em>{artworks.ixion.title}</em> ({artworks.ixion.date}, MET {artworks.ixion.accessionNumber})
+            </a>, {artworks.ixion.artist}, {artworks.ixion.collection}, {artworks.ixion.license}.
+          </p>
+          <p class="m-0">
+            Night hero &amp; Subcutis:
             <a href={artworks.nessus.sourceUrl} target="_blank" rel="noopener noreferrer" class="underline">
-              <em>{artworks.nessus.title}</em> ({artworks.nessus.date}, {artworks.nessus.accessionNumber})
-            </a>, {artworks.nessus.artist}, {artworks.nessus.collection}, Public Domain.
+              <em>{artworks.nessus.title}</em> ({artworks.nessus.date}, CMA {artworks.nessus.accessionNumber})
+            </a>, {artworks.nessus.artist}, {artworks.nessus.collection}, {artworks.nessus.license}.
           </p>
         </div>
       </div>

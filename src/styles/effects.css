@@ -96,6 +96,7 @@ html.is-theme-switching *::after {
 /* 隐藏热区 */
 .hidden-hotspot {
   position: absolute;
+  pointer-events: auto;
   cursor: default;
   background: transparent;
   border: 0;

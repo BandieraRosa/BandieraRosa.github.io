@@ -35,24 +35,33 @@ test.describe('Bandiera 公开表层功能、视觉与响应式验证', () => {
       .evaluate((img) => img.complete && img.naturalWidth > 0);
     expect(icarusLoaded).toBe(true);
 
-    // 验证日间 Icarus 仅保留 Luminous Granular 单版画（无校样切换控件）
+    // 验证日间 Icarus 脱离独立栏盒，向右/下方延伸裁切，首屏仅保留 ICARUS / 1588，且次级 CTA 为简洁文本链接
     await expect(page.locator('[data-art-stage="icarus"]')).toHaveAttribute('data-icarus-proof', 'luminous-granular');
     await expect(page.locator('[data-proof-switch]')).toHaveCount(0);
+    await expect(page.locator('[data-art-stage="icarus"] figcaption')).toHaveText('ICARUS / 1588');
+    await expect(page.locator('#hero .hero-secondary-link')).toHaveCSS('border-top-width', '0px');
+
     const luminousLoaded = await page
       .locator('#hero .art-day-only img')
       .evaluate((img) => img.complete && img.naturalWidth > 0 && img.currentSrc.includes('icarus-luminous-granular-desktop'));
     expect(luminousLoaded).toBe(true);
 
-    // 验证日间 Hero 无垂直分割线且突破原 620px 宽度约束
-    const dayArtMetrics = await page.locator('#hero .hero-art-col').evaluate((col) => {
-      const fig = col.querySelector('[data-art-stage="icarus"]');
+    const dayBleedMetrics = await page.locator('#hero').evaluate((hero) => {
+      const heroRect = hero.getBoundingClientRect();
+      const canvasRect = hero.querySelector('.hero-day-canvas')?.getBoundingClientRect();
+      const captionRect = hero.querySelector('.icarus-day-caption')?.getBoundingClientRect();
       return {
-        borderLeftWidth: getComputedStyle(col).borderLeftWidth,
-        figureWidth: fig ? fig.getBoundingClientRect().width : 0,
+        heroBottom: heroRect.bottom,
+        viewportWidth: window.innerWidth,
+        canvasRight: canvasRect ? canvasRect.right : 0,
+        canvasBottom: canvasRect ? canvasRect.bottom : 0,
+        captionBottom: captionRect ? captionRect.bottom : 0,
       };
     });
-    expect(dayArtMetrics.borderLeftWidth).toBe('0px');
-    expect(dayArtMetrics.figureWidth).toBeGreaterThan(620);
+    expect(dayBleedMetrics.canvasRight).toBeGreaterThan(dayBleedMetrics.viewportWidth);
+    expect(dayBleedMetrics.canvasBottom).toBeGreaterThan(dayBleedMetrics.heroBottom);
+    expect(dayBleedMetrics.captionBottom).toBeLessThanOrEqual(dayBleedMetrics.heroBottom);
+    await expect(page.locator('footer')).toContainText('53.601.338(4)');
 
     await page.locator('#interlude').scrollIntoViewIfNeeded();
     await page.waitForTimeout(200);
