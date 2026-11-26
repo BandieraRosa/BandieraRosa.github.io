@@ -5,6 +5,7 @@ import SelectedProjects from '../components/home/SelectedProjects.astro';
 import Experience from '../components/home/Experience.astro';
 import RecentWriting from '../components/home/RecentWriting.astro';
 import ArtInterlude from '../components/home/ArtInterlude.astro';
+import NightFolio from '../components/home/NightFolio.astro';
 import { siteConfig } from '../config/site';
 import { getPublishedPosts, getPublishedProjects } from '../lib/content';
 
@@ -23,5 +24,6 @@ const recentPosts = posts.slice(0, siteConfig.writingHomeLimit);
     <Experience />
     <RecentWriting posts={recentPosts} />
     <ArtInterlude />
+    <NightFolio />
   </div>
 </BaseLayout>

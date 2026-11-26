@@ -16,10 +16,11 @@ export interface SiteConfig {
   autoLockHiddenMs: number;
   hero: {
     eyebrow: string;
+    nightEyebrow: string;
     headlineLines: [string, string, string];
+    nightHeadlineLines: [string, string, string];
     identityLine: string;
     technicalFocus: string;
-    nightTerminalPrompt: string;
   };
   experience: ExperienceEntry[];
   whoami: {
@@ -55,11 +56,12 @@ export const siteConfig: SiteConfig = {
   autoLockHiddenMs: 5 * 60 * 1000,
   hero: {
     eyebrow: 'PERSONAL ARCHIVE',
+    nightEyebrow: 'NIGHT COVER // SECOND SKIN',
     headlineLines: ['Noon', 'without', 'end.'],
+    nightHeadlineLines: ['Worn too', 'close to', 'the skin.'],
     identityLine: '[PLACEHOLDER: 站长姓名] · Systems & Infrastructure Engineer',
     technicalFocus:
       '[PLACEHOLDER] 分布式计算、具身智能底层工具链与高性能系统工程。（待替换为真实方向）',
-    nightTerminalPrompt: 'bandiera@archive:~$ whoami',
   },
   experience: [
     {

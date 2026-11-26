@@ -19,7 +19,7 @@
 
 :root[data-theme="subcutis"] .surface-grain {
   background-image: url('/assets/engravings/grain-texture.png');
-  opacity: 0.06;
+  opacity: 0.025;
 }
 
 .vermilion-hero-grain {
@@ -130,22 +130,6 @@ html.is-theme-switching *::after {
 
 .is-hotspot-shearing {
   animation: suture-shear 180ms linear forwards;
-}
-
-/* Subcutis 短暂标题切入通道分离（不超过 2px，不持续） */
-@keyframes subcutis-title-enter {
-  0% {
-    text-shadow: -2px 0 #C83E26, 2px 0 #EBE6DF;
-    opacity: 0.65;
-  }
-  100% {
-    text-shadow: 0 0 transparent;
-    opacity: 1;
-  }
-}
-
-.subcutis-title-enter {
-  animation: subcutis-title-enter 220ms ease-out 1;
 }
 
 /* 切后台瞬间遮挡私密正文 */

@@ -73,10 +73,22 @@ import { siteConfig } from '../../config/site';
             </a>, {artworks.ixion.artist}, {artworks.ixion.collection}, {artworks.ixion.license}.
           </p>
           <p class="m-0">
-            Night hero &amp; Subcutis:
+            Night cover:
             <a href={artworks.nessus.sourceUrl} target="_blank" rel="noopener noreferrer" class="underline">
               <em>{artworks.nessus.title}</em> ({artworks.nessus.date}, CMA {artworks.nessus.accessionNumber})
             </a>, {artworks.nessus.artist}, {artworks.nessus.collection}, {artworks.nessus.license}.
+          </p>
+          <p class="m-0">
+            Night folio:
+            <a href={artworks.infinity.sourceUrl} target="_blank" rel="noopener noreferrer" class="underline">
+              <em>{artworks.infinity.title}</em> ({artworks.infinity.date}, {artworks.infinity.accessionNumber})
+            </a>, {artworks.infinity.artist}, {artworks.infinity.collection}, {artworks.infinity.license} (Lunar Print).
+          </p>
+          <p class="m-0">
+            Private reader frontispiece:
+            <a href={artworks['subcutis-aflame'].sourceUrl} target="_blank" rel="noopener noreferrer" class="underline">
+              <em>{artworks['subcutis-aflame'].title}</em> ({artworks['subcutis-aflame'].date}, CMA {artworks['subcutis-aflame'].accessionNumber})
+            </a>, {artworks['subcutis-aflame'].artist}, {artworks['subcutis-aflame'].collection}, {artworks['subcutis-aflame'].license} (Spectral Print).
           </p>
         </div>
       </div>
@@ -84,9 +96,7 @@ import { siteConfig } from '../../config/site';
       <div class="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-hairline)] pt-5 text-xs font-mono-meta">
         <span>© {new Date().getFullYear()} {siteConfig.contact.copyrightOwner}</span>
         <span class="art-day-only" lang="en">BANDIERA — PUBLIC ARCHIVE · ISSUE 02</span>
-        <span class="art-night-only italic font-display text-base" lang="en">
-          Worn too close to the skin.
-        </span>
+        <span class="art-night-only" lang="en">BANDIERA — NIGHT EDITION · ISSUE 02</span>
       </div>
     </div>
 

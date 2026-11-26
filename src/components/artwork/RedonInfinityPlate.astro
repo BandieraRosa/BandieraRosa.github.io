@@ -1,0 +1,26 @@
+---
+import { artworks } from '../../config/artworks';
+
+const meta = artworks.infinity;
+---
+
+<figure
+  class="redon-infinity-figure m-0 w-full"
+  data-art-stage="infinity"
+  data-infinity-proof="lunar"
+>
+  <img
+    src="/assets/engravings/redon-infinity-lunar-960.webp"
+    srcset="/assets/engravings/redon-infinity-lunar-640.webp 640w, /assets/engravings/redon-infinity-lunar-960.webp 960w, /assets/engravings/redon-infinity-lunar-1280.webp 1280w"
+    sizes="(max-width: 900px) 100vw, 72vw"
+    width="1280"
+    height="1720"
+    alt={meta.alt}
+    loading="lazy"
+    decoding="async"
+    class="redon-infinity-img block w-full h-auto"
+  />
+  <figcaption class="redon-infinity-caption font-mono-meta text-xs text-[var(--text-muted)] tracking-[0.08em]" lang="en">
+    {meta.captionShort}
+  </figcaption>
+</figure>

@@ -30,7 +30,8 @@ import {
 import {
   renderIcarusLuminousGranularPlate,
   renderNessusNightPlate,
-  renderSubcutisMultiPreset,
+  renderRedonInfinityProofs,
+  renderRedonAflameSpectralPlate,
 } from '../src/lib/plate-renderer.mjs';
 import { renderEditorialAssets } from './render-editorial-plates.mjs';
 
@@ -212,8 +213,10 @@ async function main() {
   const icarusPath = path.join(MASTERS_DIR, 'icarus-343580.jpg');
   const ixionPath = path.join(MASTERS_DIR, 'ixion-343582.jpg');
   const herculesNightPath = path.join(MASTERS_DIR, 'hercules-cacus-148337.jpg');
+  const redonBalloonPath = path.join(MASTERS_DIR, 'redon-balloon-ma117159.jpg');
+  const redonAflamePath = path.join(MASTERS_DIR, 'redon-aflame-1927.477.10.jpg');
 
-  for (const p of [icarusPath, ixionPath, herculesNightPath]) {
+  for (const p of [icarusPath, ixionPath, herculesNightPath, redonBalloonPath, redonAflamePath]) {
     if (!fs.existsSync(p)) {
       throw new Error(`缺少馆藏原图: ${p}`);
     }
@@ -301,18 +304,39 @@ async function main() {
     }
   }
 
-  // 4. Subcutis 局部近景（赫拉克勒斯与卡库斯烈焰搏斗局部，生成 Bayer / Atkinson / Stochastic 三套预设）
-  const subcutisInfo = await renderSubcutisMultiPreset({
-    inputPath: herculesNightPath,
-    crop: {
-      left: 940,
-      top: 1620,
-      width: 1200,
-      height: 1680,
-    },
+  // 4. Night Folio：Odilon Redon《The Eye, Like a Strange Balloon, Mounts toward Infinity》（1882）
+  // 同步生成 Original Noir、Silver Negative、Lunar Print 三种连续灰阶校样（线上选用 Lunar Print）
+  const redonInfinityCrop = { left: 66, top: 72, width: 1372, height: 1844 };
+  const redonInfinityProofs = await renderRedonInfinityProofs({
+    inputPath: redonBalloonPath,
+    crop: redonInfinityCrop,
+    widths: [640, 960, 1280],
     outDir: OUT_DIR,
-    defaultPreset: cli.subcutisPreset,
+    outputBase: 'redon-infinity',
+    proofs: ['noir', 'negative', 'lunar'],
   });
+
+  // 5. Subcutis：Odilon Redon《Everywhere Eyeballs Are Aflame》（1888，CMA 1927.477.10）
+  // 采用 Spectral Print（连续灰阶、原始石版颗粒、局部高光与深黑融底，停用旧版动态抖动产物）
+  const redonAflameCrop = { left: 136, top: 130, width: 2408, height: 3128 };
+  const subcutisAflame = await renderRedonAflameSpectralPlate({
+    inputPath: redonAflamePath,
+    crop: redonAflameCrop,
+    widths: [640, 960, 1280],
+    outDir: OUT_DIR,
+    outputBase: 'subcutis-aflame',
+  });
+
+  for (const staleSubcutis of [
+    'subcutis-dither-bayer.png',
+    'subcutis-dither-atkinson.png',
+    'subcutis-dither-stochastic.png',
+    'subcutis-dither-fallback.png',
+    'subcutis-source.png',
+  ]) {
+    const stalePath = path.join(OUT_DIR, staleSubcutis);
+    if (fs.existsSync(stalePath)) fs.unlinkSync(stalePath);
+  }
 
   const grainBytes = await generateGrainTexture();
   const editorialAssets = await renderEditorialAssets({ rootDir: ROOT, icarusMasterPath: icarusPath });
@@ -320,14 +344,13 @@ async function main() {
   console.log(
     JSON.stringify(
       {
-        presetsAvailable: PRESET_NAMES,
-        activeSubcutisPreset: cli.subcutisPreset,
         activeNightPreset: cli.nightPreset,
         icarusLuminousGranularDesktop,
         icarusLuminousGranularMobile,
         ixionPlates,
         herculesNight,
-        subcutisInfo,
+        redonInfinityProofs,
+        subcutisAflame,
         editorialAssets,
         grainBytes,
       },

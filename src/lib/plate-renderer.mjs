@@ -845,3 +845,283 @@ export async function renderSubcutisMultiPreset({
     presets: presetResults,
   };
 }
+
+/**
+ * Computes normalized luminance box contrast (mean |tones - localFine|) over a wider radius
+ * to naturally isolate drawn lithographic crayon texture from flat blank paper margins.
+ */
+function computeCrayonTextureField(tones, localFine, width, height, radius) {
+  const diff = new Float32Array(width * height);
+  for (let i = 0; i < diff.length; i++) {
+    diff[i] = Math.abs(tones[i] - localFine[i]);
+  }
+  return boxBlurGray(diff, width, height, radius);
+}
+
+/**
+ * Generates three continuous-tone lithograph proofs of Odilon Redon's
+ * *The Eye, Like a Strange Balloon, Mounts toward Infinity* (1882),
+ * preserving eyeball, suspension cords, horizon, and sky spatial structure:
+ *   - `noir`: Original Noir (authentic stone-litho polarity & paper warmth)
+ *   - `negative`: Silver Negative (calibrated nocturnal tone inversion onto #0D0C0B)
+ *   - `lunar`: Lunar Print (continuous grayscale, local tonal calibration & natural obsidian melt)
+ */
+export async function renderRedonInfinityProofs({
+  inputPath,
+  crop,
+  widths,
+  outDir,
+  outputBase = 'redon-infinity',
+  proofs = ['noir', 'negative', 'lunar'],
+  quality = 88,
+  alphaQuality = 88,
+}) {
+  const obsidianRgb = [13, 12, 11];   // #0D0C0B
+  const paperRgb = [224, 218, 208];   // archival warm stone highlight
+  const charcoalRgb = [17, 15, 14];   // authentic lithographic noir black
+  const slateRgb = [74, 70, 65];      // nocturnal twilight cloud slate
+  const silverLightRgb = [228, 223, 214]; // moonlight highlight (#E4DFD6)
+
+  const results = {};
+
+  for (const w of widths) {
+    const outW = Math.min(w, crop.width);
+    const outH = Math.round((outW * crop.height) / crop.width);
+    const { tones, width, height } = await extractNormalizedTones({
+      inputPath,
+      crop,
+      targetWidth: outW,
+      targetHeight: outH,
+      blackPoint: 24,
+      whitePoint: 226,
+      gamma: 1.04,
+      lineBoost: 0,
+    });
+
+    const localBroad = boxBlurGray(tones, width, height, Math.max(10, Math.round(width * 0.028)));
+    const localFine = boxBlurGray(tones, width, height, Math.max(2, Math.round(width * 0.004)));
+    const crayonField = computeCrayonTextureField(tones, localFine, width, height, Math.max(8, Math.round(width * 0.02)));
+
+    for (const proof of proofs) {
+      const rgba = Buffer.alloc(width * height * 4);
+      for (let y = 0; y < height; y++) {
+        const v = y / height;
+        const row = y * width;
+        // 仅在最外缘柔和融入 #0D0C0B，保持中间天空、眼球、悬索与地平线完全连贯
+        const edgeY = Math.min(smoothstep(0.0, 0.10, v), smoothstep(0.0, 0.11, 1 - v));
+        const horizonNear = 1 - smoothstep(0.0, 0.06, Math.abs(v - 0.728));
+        const earthWeight = smoothstep(0.715, 0.752, v);
+        const skyWeight = 1 - earthWeight;
+
+        for (let x = 0; x < width; x++) {
+          const u = x / width;
+          const i = row + x;
+          const t = tones[i];
+          const detail = t - localFine[i];
+          const edgeX = Math.min(smoothstep(0.0, 0.11, u), smoothstep(0.0, 0.11, 1 - u));
+          const melt = clamp01(edgeX * edgeY);
+
+          let r;
+          let g;
+          let b;
+          let alpha = 255;
+
+          if (proof === 'noir') {
+            const calibrated = clamp01(smoothstep(0.04, 0.96, t + detail * 0.14));
+            [r, g, b] = mixRgb(charcoalRgb, paperRgb, calibrated);
+            alpha = 255;
+          } else if (proof === 'negative') {
+            const inv = clamp01(Math.pow(1 - t, 1.15) - detail * 0.22);
+            const fade = Math.min(smoothstep(0.0, 0.05, u), smoothstep(0.0, 0.05, 1 - u)) * Math.min(smoothstep(0.0, 0.05, v), smoothstep(0.0, 0.06, 1 - v));
+            const sig = inv * fade;
+            [r, g, b] = mixRgb(obsidianRgb, silverLightRgb, sig);
+            alpha = Math.round(smoothstep(0.015, 0.14, sig) * 255);
+          } else {
+            // Lunar Print：连续灰阶 + 局部明暗校准 + 与 #0D0C0B 满版自然融底（无矩形边框、无圆形光斑）
+            const strokeStrength = Math.max(0, localBroad[i] - t);
+            // 用平滑、宽幅的大气包络（随水平与天顶缓慢消散）配合石版画原有纸纹颗粒打破一切几何边界
+            const radialX = (u - 0.48) / 0.42;
+            const radialSkyY = (v - 0.46) / 0.40;
+            const skyAtmosphere = Math.exp(-(radialX * radialX + radialSkyY * radialSkyY));
+            const horizonSoftX = smoothstep(0.0, 0.24, u) * smoothstep(0.0, 0.28, 1 - u);
+            const skyMistBreakup = clamp01(
+              skyAtmosphere * (0.42 + 0.58 * (1 - smoothstep(0.66, 0.90, t))) +
+                crayonField[i] * 2.6 +
+                detail * 0.45,
+            );
+
+            // 眼球 sclera（收束在眼睑内缘，既保留完整月牙眼白高光又不在睫毛外生出人工光圈）
+            const eyeApertureX = (u - 0.495) / 0.125;
+            const eyeApertureY = (v - 0.246) / 0.092;
+            const insideScleraAperture = Math.exp(-(eyeApertureX * eyeApertureX + eyeApertureY * eyeApertureY));
+            const scleraHighlight = smoothstep(0.68, 0.90, t) * insideScleraAperture;
+
+            // 让悬挂细索在暗空薄雾上保持精细暗刻轮廓，周围云隙带出宽幅自然微光
+            const cloudGlow = smoothstep(0.40, 0.80, localBroad[i]) * (0.24 + 0.76 * smoothstep(0.24, 0.68, t));
+            const skyInkDark = smoothstep(0.07, 0.34, t);
+            const cordGondolaCorridor = Math.exp(-(((u - 0.49) / 0.22) ** 2 + ((v - 0.48) / 0.16) ** 2));
+            const cordBackdrop = cordGondolaCorridor * smoothstep(0.30, 0.86, t) * 0.34;
+
+            const horizonCloudLeft =
+              Math.exp(-(((u - 0.16) / 0.15) ** 2 + ((v - 0.712) / 0.045) ** 2)) *
+              smoothstep(0.45, 0.82, t) *
+              horizonSoftX;
+
+            const skyCalibrated = clamp01(
+              scleraHighlight * 0.98 +
+                (cloudGlow * 0.30 * skyMistBreakup + cordBackdrop + horizonCloudLeft * 0.72 + Math.max(0, detail) * 0.30) *
+                  (0.12 + 0.88 * skyInkDark),
+            );
+
+            // 地平线与前景沼泽：深黑土地直接落入 #0D0C0B，仅月光照亮的芦苇、远岸地平线及微波自然浮现后柔和溶入两侧边缘
+            const horizonLineGleam = horizonNear * smoothstep(0.38, 0.82, t) * 0.48 * horizonSoftX;
+            const reedMoonlight = smoothstep(0.55, 0.86, t) * 0.84 + Math.max(0, detail) * 0.38;
+            const earthBottomFade = smoothstep(0.0, 0.20, 1 - v);
+            const earthCalibrated = clamp01(
+              (reedMoonlight * horizonSoftX * earthBottomFade + horizonLineGleam) *
+                (0.20 + 0.80 * smoothstep(0.16, 0.42, t)) +
+                strokeStrength * 0.24 * horizonNear * horizonSoftX,
+            );
+
+            const finalLum = clamp01(skyCalibrated * skyWeight + earthCalibrated * earthWeight);
+            [r, g, b] =
+              finalLum < 0.36
+                ? mixRgb(obsidianRgb, slateRgb, finalLum / 0.36)
+                : mixRgb(slateRgb, silverLightRgb, (finalLum - 0.36) / 0.64);
+
+            // 透明边界柔和贴合真实有效明度与宽幅左右/上下溶边，完全融入 #0D0C0B
+            const naturalRim =
+              smoothstep(0.0, 0.20, u) *
+              smoothstep(0.0, 0.28, 1 - u) *
+              smoothstep(0.0, 0.12, v) *
+              smoothstep(0.0, 0.18, 1 - v);
+            const skyPresence = Math.max(skyAtmosphere * (0.24 + 0.76 * smoothstep(0.02, 0.25, skyCalibrated)), horizonNear * horizonSoftX * 0.65);
+            alpha = Math.round(
+              clamp01(
+                skyWeight * smoothstep(0.015, 0.16, skyCalibrated + crayonField[i] * 0.55) * naturalRim +
+                  skyWeight * skyPresence * cordGondolaCorridor * naturalRim * 0.82 +
+                  earthWeight * smoothstep(0.015, 0.14, earthCalibrated) * earthBottomFade * horizonSoftX,
+              ) * 255,
+            );
+          }
+
+          const o = i * 4;
+          rgba[o] = r;
+          rgba[o + 1] = g;
+          rgba[o + 2] = b;
+          rgba[o + 3] = alpha;
+        }
+      }
+
+      const fileName = `${outputBase}-${proof}-${w}.webp`;
+      const outPath = path.join(outDir, fileName);
+      await sharp(rgba, { raw: { width, height, channels: 4 } })
+        .webp({ quality, alphaQuality, smartSubsample: false })
+        .toFile(outPath);
+
+      results[proof] ??= [];
+      results[proof].push({
+        fileName,
+        outPath,
+        width,
+        height,
+        bytes: fs.statSync(outPath).size,
+      });
+    }
+  }
+
+  return results;
+}
+
+/**
+ * Generates Subcutis Spectral Print derivatives of Odilon Redon's
+ * *Everywhere Eyeballs Are Aflame* (1888, CMA 1927.477.10):
+ * Continuous grayscale preserving authentic lithographic crayon grain, localized eye/plume luminosity,
+ * and deep #070606 space without binary dithering or artificial red glow.
+ */
+export async function renderRedonAflameSpectralPlate({
+  inputPath,
+  crop,
+  widths,
+  outDir,
+  outputBase = 'subcutis-aflame',
+  quality = 88,
+  alphaQuality = 88,
+}) {
+  const abyssRgb = [7, 6, 6];           // #070606
+  const mistRgb = [72, 68, 64];         // charcoal smoke midtone
+  const boneRgb = [235, 230, 223];      // #EBE6DF spectral silver highlight
+
+  const outputs = [];
+  for (const w of widths) {
+    const outW = Math.min(w, crop.width);
+    const outH = Math.round((outW * crop.height) / crop.width);
+    const { tones, width, height } = await extractNormalizedTones({
+      inputPath,
+      crop,
+      targetWidth: outW,
+      targetHeight: outH,
+      blackPoint: 24,
+      whitePoint: 226,
+      gamma: 1.06,
+      lineBoost: 0,
+    });
+
+    const broadBlur = boxBlurGray(tones, width, height, Math.max(10, Math.round(width * 0.025)));
+    const fineBlur = boxBlurGray(tones, width, height, Math.max(2, Math.round(width * 0.004)));
+    const crayonEnergy = computeCrayonTextureField(tones, fineBlur, width, height, Math.max(10, Math.round(width * 0.024)));
+    const rgba = Buffer.alloc(width * height * 4);
+
+    for (let y = 0; y < height; y++) {
+      const v = y / height;
+      const row = y * width;
+      const edgeY = smoothstep(0.0, 0.14, v) * smoothstep(0.0, 0.20, 1 - v);
+      for (let x = 0; x < width; x++) {
+        const u = x / width;
+        const i = row + x;
+        const t = tones[i];
+        const grain = t - fineBlur[i];
+        // 靠颗粒场打破右侧/顶部版边渐变，形成自然溶入 #070606 的炭粉烟雾边缘
+        const grainSoft = 0.85 + Math.min(0.30, crayonEnergy[i] * 2.2);
+        const edgeX = smoothstep(0.0, 0.16, u) * smoothstep(0.0, 0.34, 1 - u);
+        const melt = clamp01(edgeX * edgeY * grainSoft);
+
+        // 仅依靠真实石版墨迹密度（broadBlur 暗处、crayonEnergy 排线处）与精准眼眶高光显影，无外部灰晕框线
+        const inkDepth = clamp01((0.79 - broadBlur[i]) * 2.2);
+        const texturePresence = clamp01(crayonEnergy[i] * 7.8 + inkDepth);
+
+        // 严密约束于虹膜角膜内芯（u=0.415, v=0.382），避免睫毛根部外溢为光圈
+        const eyeDist = Math.hypot((u - 0.415) / 0.072, (v - 0.384) / 0.062);
+        const insideEyeball = 1 - smoothstep(0.55, 0.94, eyeDist);
+        const scleraWhite = smoothstep(0.54, 0.86, t) * insideEyeball;
+
+        // 烟云碳粉笔触在深空中呈现幽微银灰肌理，极暗瞳孔与右下黑山岩保留细节棱线与石版粗糙颗粒子质感
+        const mistVeil = smoothstep(0.20, 0.74, t) * texturePresence * 0.56 + Math.max(0, grain) * texturePresence * 0.50;
+        const rockEdge = smoothstep(0.20, 0.62, t) * (1 - smoothstep(0.75, 0.90, t)) * clamp01((v - 0.56) * 2.4) * 0.32;
+        const darkFloor = smoothstep(0.06, 0.25, t);
+
+        const lum = clamp01((scleraWhite * 0.98 + (mistVeil + rockEdge) * (0.22 + 0.78 * darkFloor)) * melt);
+        const [r, g, b] =
+          lum < 0.36
+            ? mixRgb(abyssRgb, mistRgb, lum / 0.36)
+            : mixRgb(mistRgb, boneRgb, (lum - 0.36) / 0.64);
+
+        const alpha = smoothstep(0.02, 0.18, lum) * melt;
+        const o = i * 4;
+        rgba[o] = r;
+        rgba[o + 1] = g;
+        rgba[o + 2] = b;
+        rgba[o + 3] = Math.round(alpha * 255);
+      }
+    }
+
+    const outName = `${outputBase}-${w}.webp`;
+    const outPath = path.join(outDir, outName);
+    await sharp(rgba, { raw: { width, height, channels: 4 } })
+      .webp({ quality, alphaQuality, smartSubsample: false })
+      .toFile(outPath);
+
+    outputs.push({ outName, outPath, width, height, bytes: fs.statSync(outPath).size });
+  }
+  return outputs;
+}

@@ -24,10 +24,11 @@ test.describe('Bandiera 公开表层功能、视觉与响应式验证', () => {
     const heroBg = await page.locator('#hero').evaluate((el) => getComputedStyle(el).backgroundColor);
     expect(heroBg).toBe('rgb(199, 45, 32)'); // #C72D20
 
-    // 日间 Hero 不显示终端卡，Ixion 页幅与 Experience whoami 可见
-    await expect(page.locator('.hero-terminal-card')).toBeHidden();
+    // 日间 Hero 不含终端卡，Night Folio 隐藏，Ixion 页幅与 Experience whoami 可见
+    await expect(page.locator('.hero-terminal-card')).toHaveCount(0);
     await expect(page.locator('.experience-whoami-card')).toBeVisible();
     await expect(page.locator('#interlude')).toBeVisible();
+    await expect(page.locator('#night-folio')).toBeHidden();
 
     // 确认日间两幅铜版画均完成真实加载
     const icarusLoaded = await page
@@ -123,14 +124,19 @@ test.describe('Bandiera 公开表层功能、视觉与响应式验证', () => {
       .evaluate((el) => getComputedStyle(el).backgroundColor);
     expect(headerBgAfterScroll).toBe('rgb(249, 245, 237)'); // #F9F5ED
 
-    // 3. 切换夜间主题：Hero 终端卡出现、Ixion 隐藏、Laocoön 加载、localStorage 持久化
+    // 3. 切换夜间主题：独立非对称夜间标题、终端退出 Hero 归位 Experience、Hercules 无边框融合、Night Folio 显示
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(150);
     await page.locator('#theme-toggle-desktop').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
-    await expect(page.locator('.hero-terminal-card')).toBeVisible();
-    await expect(page.locator('.experience-whoami-card')).toBeHidden();
+    await expect(page.locator('#hero-title .hero-title-night')).toBeVisible();
+    await expect(page.locator('#hero-title .hero-title-day')).toBeHidden();
+    await expect(page.locator('#hero-title')).toContainText('Worn too');
+    await expect(page.locator('#hero-title')).toContainText('the skin.');
+    await expect(page.locator('.hero-terminal-card')).toHaveCount(0);
+    await expect(page.locator('.experience-whoami-card')).toBeVisible();
     await expect(page.locator('#interlude')).toBeHidden();
+    await expect(page.locator('#night-folio')).toBeVisible();
 
     const nessusLoaded = await page.locator('#hero .art-night-only img').evaluate(async (img) => {
       if (typeof img.decode === 'function') {
@@ -152,10 +158,36 @@ test.describe('Bandiera 公开表层功能、视觉与响应式验证', () => {
         figureHeight: fig ? fig.getBoundingClientRect().height : 0,
       };
     });
-    expect(nightArtMetrics.borderLeftWidth).toBe('1px');
+    expect(nightArtMetrics.borderLeftWidth).toBe('0px');
     expect(nightArtMetrics.figureHeight).toBeGreaterThanOrEqual(680);
 
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'home-night-desktop.png') });
+
+    await page.locator('#night-folio').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await page.waitForTimeout(250);
+    await expect(page.locator('#night-folio-heading')).toContainText('Toward infinity.');
+    const redonInfinityMetrics = await page.locator('#night-folio img').evaluate(async (img) => {
+      if (typeof img.decode === 'function') {
+        try {
+          await img.decode();
+        } catch {
+          // ignore
+        }
+      }
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return {
+        loaded: img.complete && img.naturalWidth > 0 && img.currentSrc.includes('redon-infinity-lunar'),
+        height: img.getBoundingClientRect().height,
+        borderTopWidth: getComputedStyle(img.parentElement).borderTopWidth,
+      };
+    });
+    expect(redonInfinityMetrics.loaded).toBe(true);
+    expect(redonInfinityMetrics.height).toBeGreaterThanOrEqual(680);
+    expect(redonInfinityMetrics.borderTopWidth).toBe('0px');
+    await page.locator('#night-folio').screenshot({ path: path.join(SCREENSHOT_DIR, 'night-folio-desktop.png') });
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(150);
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'full-night-home.png'), fullPage: true });
 
     // 刷新页面后应保持夜间主题
@@ -263,6 +295,13 @@ test.describe('Bandiera 公开表层功能、视觉与响应式验证', () => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/');
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'home-day-mobile-375.png') });
+    await page.locator('#theme-toggle-mobile').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
+    const nightMobileOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(nightMobileOverflow).toBe(false);
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'home-night-mobile-375.png') });
   });
 
   test('关闭 JavaScript 时公开页面、文章与搜索页回退正常可用', async ({ browser }) => {
@@ -323,7 +362,8 @@ test.describe('Suture / Subcutis 安全门禁、严格 CSP 与状态机验收', 
     expect(lockedHtml).not.toContain('SYNTHETIC TEST ENTRY I');
     expect(lockedHtml).not.toContain('SYNTHETIC_SUBCUTIS_LEAK_PROBE_X9K4');
 
-    // 2. 错误口令显示通用拒止状态且清空输入
+    // 2. 门禁初屏与错误口令显示通用拒止状态且清空输入
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'suture-gate-desktop.png') });
     const input = page.locator('#suture-passphrase');
     await input.fill('wrong-passphrase-123');
     await page.locator('#suture-submit').click();
@@ -348,10 +388,26 @@ test.describe('Suture / Subcutis 安全门禁、严格 CSP 与状态机验收', 
     expect(storageCheck.cookies).toBe('');
     expect(storageCheck.xssProbe).toBe(false);
 
-    // 验证 DitherCanvas 生效并打开第一篇合成私密正文
-    await expect(page.locator('#subcutis-dither-canvas')).toBeVisible();
+    // 验证 Redon 静态 Spectral Print 独立扉页主视觉（无动态抖动 Canvas）与 What remains beneath.
+    await expect(page.locator('#subcutis-dither-canvas')).toHaveCount(0);
+    await expect(page.locator('#subcutis-index-view')).toContainText('What remains beneath.');
+    const aflameLoaded = await page.locator('#subcutis-aflame-plate').evaluate(async (img) => {
+      if (typeof img.decode === 'function') {
+        try {
+          await img.decode();
+        } catch {
+          // ignore
+        }
+      }
+      return img.complete && img.naturalWidth > 0 && img.currentSrc.includes('subcutis-aflame');
+    });
+    expect(aflameLoaded).toBe(true);
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'subcutis-index-desktop.png') });
+
     await page.getByRole('button', { name: /SYNTHETIC TEST ENTRY I\s*—/ }).click();
     await expect(page.locator('#subcutis-reader-view')).toBeVisible();
+    await expect(page.locator('#subcutis-aflame-plate')).toBeHidden();
+    await expect(page.locator('#subcutis-entry-title')).not.toHaveClass(/subcutis-title-enter/);
     await expect(page.locator('#subcutis-entry-body')).toContainText('SYNTHETIC_SUBCUTIS_LEAK_PROBE_X9K4');
     // 验证危险标签与脚本未写入 DOM
     await expect(page.locator('#subcutis-entry-body script')).toHaveCount(0);

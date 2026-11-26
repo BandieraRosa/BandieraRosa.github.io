@@ -18,14 +18,24 @@ import NightEngraving from '../artwork/NightEngraving.astro';
       <div class="hero-grid">
         <div class="hero-copy-col">
           <div>
-            <p class="font-mono-meta uppercase m-0" lang="en">
+            <p class="font-mono-meta uppercase m-0 art-day-only" lang="en">
               {siteConfig.hero.eyebrow}
+            </p>
+            <p class="font-mono-meta uppercase m-0 art-night-only" lang="en">
+              {siteConfig.hero.nightEyebrow}
             </p>
 
             <h1 id="hero-title" class="hero-title font-display" lang="en">
-              <span class="block">{siteConfig.hero.headlineLines[0]}</span>
-              <span class="block">{siteConfig.hero.headlineLines[1]}</span>
-              <span class="block hero-title-italic">{siteConfig.hero.headlineLines[2]}</span>
+              <span class="hero-title-day art-day-only">
+                <span class="block hero-title-line">{siteConfig.hero.headlineLines[0]}</span>
+                <span class="block hero-title-line">{siteConfig.hero.headlineLines[1]}</span>
+                <span class="block hero-title-line hero-title-italic">{siteConfig.hero.headlineLines[2]}</span>
+              </span>
+              <span class="hero-title-night art-night-only">
+                <span class="block hero-title-line">{siteConfig.hero.nightHeadlineLines[0]}</span>
+                <span class="block hero-title-line hero-title-night-step">{siteConfig.hero.nightHeadlineLines[1]}</span>
+                <span class="block hero-title-line hero-title-italic">{siteConfig.hero.nightHeadlineLines[2]}</span>
+              </span>
             </h1>
 
             <div class="hero-copy-prose flex flex-col gap-2.5 mt-4">
@@ -46,20 +56,6 @@ import NightEngraving from '../artwork/NightEngraving.astro';
               </a>
             </div>
           </div>
-
-          <aside class="hero-terminal-card" aria-label="终端身份摘要">
-            <div class="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2 mb-2 text-xs text-[var(--text-muted)]">
-              <span>{siteConfig.hero.nightTerminalPrompt}</span>
-              <span lang="en">NIGHT // SECOND SKIN</span>
-            </div>
-            <p class="m-0 text-[var(--text-primary)]">{siteConfig.whoami.handle} — {siteConfig.whoami.role}</p>
-            <p class="m-0 mt-1 text-xs text-[var(--text-muted)]">
-              LOC: {siteConfig.whoami.location}
-            </p>
-            <p class="m-0 mt-1 text-xs text-[var(--text-muted)]">
-              STACK: {siteConfig.whoami.focus.join(' · ')}
-            </p>
-          </aside>
         </div>
 
         <div class="hero-art-col art-night-only">

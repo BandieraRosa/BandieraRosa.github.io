@@ -1,4 +1,3 @@
-import { mountDitherCanvas, type DitherController } from '../artwork/DitherCanvas';
 import type { SubcutisEntry, SubcutisVaultData } from '../../lib/subcutis-protocol';
 
 export interface ReaderCallbacks {
@@ -21,9 +20,6 @@ export class VaultReaderController {
   private entryTempEl: HTMLElement;
   private entryBodyEl: HTMLElement;
   private progressEl: HTMLProgressElement;
-  private ditherCanvas: HTMLCanvasElement | null;
-  private ditherFallback: HTMLImageElement | null;
-  private ditherCtrl: DitherController | null = null;
   private callbacks: ReaderCallbacks;
   private onScrollBound: () => void;
 
@@ -65,13 +61,11 @@ export class VaultReaderController {
     this.entryTempEl = entryTempEl;
     this.entryBodyEl = entryBodyEl;
     this.progressEl = progressEl;
-    this.ditherCanvas = root.querySelector<HTMLCanvasElement>('#subcutis-dither-canvas');
-    this.ditherFallback = root.querySelector<HTMLImageElement>('#subcutis-dither-fallback');
 
     lockBtn.addEventListener('click', () => this.callbacks.onLockExit());
     returnIndexBtn.addEventListener('click', () => this.callbacks.onReturnIndex());
 
-    this.onScrollBound = () => this.updateProgressAndDither();
+    this.onScrollBound = () => this.updateProgress();
     window.addEventListener('scroll', this.onScrollBound, { passive: true });
   }
 
@@ -81,7 +75,6 @@ export class VaultReaderController {
     this.indexView.hidden = false;
     this.progressEl.value = 0;
     this.clearReaderDom();
-    this.ensureDitherMounted();
 
     this.indexList.innerHTML = '';
     for (const entry of vault.entries) {
@@ -115,20 +108,16 @@ export class VaultReaderController {
     this.root.hidden = false;
     this.indexView.hidden = true;
     this.readerView.hidden = false;
-    this.ensureDitherMounted();
 
     this.entryDateEl.textContent = formatIsoToDot(entry.date);
     this.entryTempEl.textContent = entry.temp ? entry.temp.toUpperCase() : '';
     this.entryTempEl.hidden = !entry.temp;
     this.entryTitleEl.textContent = entry.title;
     this.entryTitleEl.dataset.temp = entry.temp || 'low';
-    this.entryTitleEl.classList.remove('subcutis-title-enter');
-    void this.entryTitleEl.offsetWidth;
-    this.entryTitleEl.classList.add('subcutis-title-enter');
 
     this.entryBodyEl.innerHTML = entry.html;
     window.scrollTo({ top: 0, behavior: 'auto' });
-    this.updateProgressAndDither();
+    this.updateProgress();
 
     const returnBtn = this.root.querySelector<HTMLButtonElement>('#subcutis-return-index');
     returnBtn?.focus();
@@ -138,8 +127,6 @@ export class VaultReaderController {
     this.indexList.innerHTML = '';
     this.clearReaderDom();
     this.progressEl.value = 0;
-    this.ditherCtrl?.destroy();
-    this.ditherCtrl = null;
     this.root.hidden = true;
   }
 
@@ -150,19 +137,12 @@ export class VaultReaderController {
     this.entryBodyEl.innerHTML = '';
   }
 
-  private ensureDitherMounted(): void {
-    if (!this.ditherCtrl && this.ditherCanvas) {
-      this.ditherCtrl = mountDitherCanvas(this.ditherCanvas, this.ditherFallback);
-    }
-  }
-
-  private updateProgressAndDither(): void {
+  private updateProgress(): void {
     if (this.root.hidden || this.readerView.hidden) return;
     const rect = this.entryBodyEl.getBoundingClientRect();
     const total = Math.max(1, this.entryBodyEl.scrollHeight - window.innerHeight * 0.65);
     const passed = Math.max(0, -rect.top + window.innerHeight * 0.25);
     const pct = Math.min(100, Math.max(0, (passed / total) * 100));
     this.progressEl.value = pct;
-    this.ditherCtrl?.setThresholdBias((pct / 100 - 0.5) * 0.09);
   }
 }
