@@ -35,8 +35,24 @@ test.describe('Bandiera 公开表层功能、视觉与响应式验证', () => {
       .evaluate((img) => img.complete && img.naturalWidth > 0);
     expect(icarusLoaded).toBe(true);
 
-    // 验证 Icarus Negative / Granular 双校样实时切换
-    await expect(page.locator('[data-art-stage="icarus"]')).toHaveAttribute('data-icarus-proof', 'granular');
+    // 验证 Icarus Negative / Granular / Luminous Granular 多校样实时切换
+    await expect(page.locator('[data-art-stage="icarus"]')).toHaveAttribute('data-icarus-proof', 'luminous-granular');
+    const luminousLoaded = await page
+      .locator('#hero .art-day-only img')
+      .evaluate((img) => img.complete && img.naturalWidth > 0 && img.currentSrc.includes('icarus-luminous-granular-desktop'));
+    expect(luminousLoaded).toBe(true);
+
+    // 验证日间 Hero 无垂直分割线且突破原 620px 宽度约束
+    const dayArtMetrics = await page.locator('#hero .hero-art-col').evaluate((col) => {
+      const fig = col.querySelector('[data-art-stage="icarus"]');
+      return {
+        borderLeftWidth: getComputedStyle(col).borderLeftWidth,
+        figureWidth: fig ? fig.getBoundingClientRect().width : 0,
+      };
+    });
+    expect(dayArtMetrics.borderLeftWidth).toBe('0px');
+    expect(dayArtMetrics.figureWidth).toBeGreaterThan(620);
+
     await page.locator('[data-proof-switch="negative"]').click();
     await expect(page.locator('[data-art-stage="icarus"]')).toHaveAttribute('data-icarus-proof', 'negative');
     const negativeLoaded = await page
@@ -48,6 +64,13 @@ test.describe('Bandiera 公开表层功能、视觉与响应式验证', () => {
     expect(negativeLoaded).toBe(true);
     await page.locator('[data-proof-switch="granular"]').click();
     await expect(page.locator('[data-art-stage="icarus"]')).toHaveAttribute('data-icarus-proof', 'granular');
+    await page.locator('[data-proof-switch="luminous-granular"]').click();
+    await expect(page.locator('[data-art-stage="icarus"]')).toHaveAttribute('data-icarus-proof', 'luminous-granular');
+    await page
+      .locator('#hero .art-day-only img')
+      .evaluate(async (img) => {
+        if (!img.complete) await new Promise((res) => img.addEventListener('load', res, { once: true }));
+      });
 
     await page.locator('#interlude').scrollIntoViewIfNeeded();
     await page.waitForTimeout(200);
@@ -84,10 +107,28 @@ test.describe('Bandiera 公开表层功能、视觉与响应式验证', () => {
     await expect(page.locator('.experience-whoami-card')).toBeHidden();
     await expect(page.locator('#interlude')).toBeHidden();
 
-    const nessusLoaded = await page
-      .locator('#hero .art-night-only img')
-      .evaluate((img) => img.complete && img.naturalWidth > 0);
+    const nessusLoaded = await page.locator('#hero .art-night-only img').evaluate(async (img) => {
+      if (typeof img.decode === 'function') {
+        try {
+          await img.decode();
+        } catch {
+          // 忽略部分环境下非阻塞解码异常，下方 complete/naturalWidth 会捕获真实失败
+        }
+      }
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return img.complete && img.naturalWidth > 0 && img.currentSrc.includes('hercules-night');
+    });
     expect(nessusLoaded).toBe(true);
+
+    const nightArtMetrics = await page.locator('#hero .hero-art-col').evaluate((col) => {
+      const fig = col.querySelector('[data-art-stage="nessus"]');
+      return {
+        borderLeftWidth: getComputedStyle(col).borderLeftWidth,
+        figureHeight: fig ? fig.getBoundingClientRect().height : 0,
+      };
+    });
+    expect(nightArtMetrics.borderLeftWidth).toBe('1px');
+    expect(nightArtMetrics.figureHeight).toBeGreaterThanOrEqual(680);
 
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'home-night-desktop.png') });
 

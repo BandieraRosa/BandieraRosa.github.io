@@ -2,14 +2,14 @@
 import { artworks } from '../../config/artworks';
 import HiddenHotspot from './HiddenHotspot.astro';
 
-export type IcarusProof = 'granular' | 'negative' | 'positive';
+export type IcarusProof = 'luminous-granular' | 'granular' | 'negative' | 'positive';
 
 interface Props {
   proof?: IcarusProof;
 }
 
 const meta = artworks.icarus;
-const initialProof: IcarusProof = Astro.props.proof ?? 'granular';
+const initialProof: IcarusProof = Astro.props.proof ?? 'luminous-granular';
 
 const PROOF_MANIFEST = {
   negative: {
@@ -32,6 +32,16 @@ const PROOF_MANIFEST = {
       '/assets/engravings/icarus-granular-desktop-640.webp 640w, /assets/engravings/icarus-granular-desktop-960.webp 960w, /assets/engravings/icarus-granular-desktop-1440.webp 1320w',
     alt: 'Hendrick Goltzius 1588 年铜版画《Icarus》（Granular Plate 颗粒抖动校样），保留人体肌肉立体体积感，同时令外围轮廓自然消融于朱砂背景。',
   },
+  'luminous-granular': {
+    label: 'LUMINOUS GRANULAR',
+    frameClass: 'relative bg-transparent overflow-hidden',
+    mobileSrcset:
+      '/assets/engravings/icarus-luminous-granular-mobile-640.webp 640w, /assets/engravings/icarus-luminous-granular-mobile-960.webp 960w',
+    desktopSrc: '/assets/engravings/icarus-luminous-granular-desktop-960.webp',
+    desktopSrcset:
+      '/assets/engravings/icarus-luminous-granular-desktop-640.webp 640w, /assets/engravings/icarus-luminous-granular-desktop-960.webp 960w, /assets/engravings/icarus-luminous-granular-desktop-1440.webp 1320w',
+    alt: 'Hendrick Goltzius 1588 年铜版画《Icarus》（Luminous Granular Plate 亮部颗粒校样），兼具反相雕线锐度与细密象牙白高光颗粒，阴影直接溶入朱砂底色。',
+  },
   positive: {
     label: 'POSITIVE',
     frameClass: 'relative border border-[var(--border-hairline)] bg-[#FFF8EF] overflow-hidden',
@@ -48,7 +58,7 @@ const active = PROOF_MANIFEST[initialProof];
 ---
 
 <figure
-  class="m-0 w-full max-w-[620px] mx-auto"
+  class="icarus-day-figure m-0 w-full"
   data-art-stage="icarus"
   data-icarus-proof={initialProof}
   data-proof-manifest={JSON.stringify(PROOF_MANIFEST)}
@@ -65,7 +75,7 @@ const active = PROOF_MANIFEST[initialProof];
         data-icarus-img
         src={active.desktopSrc}
         srcset={active.desktopSrcset}
-        sizes="(max-width: 960px) 92vw, 52vw"
+        sizes="(max-width: 960px) 92vw, 58vw"
         width="1320"
         height="1380"
         alt={active.alt}
@@ -85,11 +95,11 @@ const active = PROOF_MANIFEST[initialProof];
     )}
   </div>
 
-  <figcaption class="mt-3 flex flex-wrap items-center justify-between gap-2 font-mono-meta text-xs text-[#FFF8EF]">
+  <figcaption class="mt-3 pr-2 md:pr-8 flex flex-wrap items-center justify-between gap-2 font-mono-meta text-xs text-[#FFF8EF]">
     <div class="flex flex-wrap items-center gap-2.5">
       <span lang="en">{meta.captionShort}</span>
-      <div class="inline-flex items-center gap-1" role="group" aria-label="Icarus proof plate">
-        {(['negative', 'granular'] as const).map((key) => {
+      <div class="inline-flex flex-wrap items-center gap-1" role="group" aria-label="Icarus proof plate">
+        {(['negative', 'granular', 'luminous-granular'] as const).map((key) => {
           const isActive = initialProof === key;
           return (
             <button

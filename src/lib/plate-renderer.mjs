@@ -402,9 +402,169 @@ export async function renderIcarusGranularPlate({
 }
 
 /**
- * Renders Night Shirt of Nessus plate with nocturnal Silver-Bone (#DED8CB),
- * dark crimson mid-shadow undertone (#380D0A), and Charcoal Obsidian (#0D0C0B) ground + soft vignette.
- * Supports optional halftone print preset overlay (`none`, `bayer`, `atkinson`, `stochastic`).
+ * Computes blue-noise-jittered serpentine Atkinson 6/8 error-diffusion stipple
+ * over an ivory-on-transparent target density field, keeping deep shadows strictly 0
+ * so the vermilion ground forms dark crevices without dust noise.
+ */
+function quantizeLuminousStipple(target, width, height, blueNoise, jitter = 0.48) {
+  const len = width * height;
+  const work = Float32Array.from(target);
+  const out = new Float32Array(len);
+
+  for (let y = 0; y < height; y++) {
+    const rev = (y & 1) === 1;
+    const startX = rev ? width - 1 : 0;
+    const endX = rev ? -1 : width;
+    const dir = rev ? -1 : 1;
+    const row = y * width;
+    const ny = (y & 63) * 64;
+
+    for (let x = startX; x !== endX; x += dir) {
+      const i = row + x;
+      if (target[i] <= 0.015) {
+        out[i] = 0;
+        continue;
+      }
+      const oldVal = clamp01(work[i]);
+      const noise = blueNoise[ny + (x & 63)] - 0.5;
+      const wave = 0.032 * (Math.sin(x * 0.039 + y * 0.033) * 0.6 + Math.cos(x * 0.019 - y * 0.029) * 0.4);
+      const thresh = clamp01(0.5 + noise * jitter + wave);
+      const q = oldVal >= thresh ? 1.0 : 0.0;
+      out[i] = q;
+
+      const err8 = (oldVal - q) * 0.125;
+      const x1 = x + dir;
+      const x2 = x + dir * 2;
+      const xm1 = x - dir;
+      if (x1 >= 0 && x1 < width) work[row + x1] += err8;
+      if (x2 >= 0 && x2 < width) work[row + x2] += err8;
+      if (y + 1 < height) {
+        const nextRow = (y + 1) * width;
+        if (xm1 >= 0 && xm1 < width) work[nextRow + xm1] += err8;
+        work[nextRow + x] += err8;
+        if (x1 >= 0 && x1 < width) work[nextRow + x1] += err8;
+      }
+      if (y + 2 < height) {
+        work[(y + 2) * width + x] += err8;
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Renders Icarus Luminous Granular Plate proof (4th Day proof):
+ * Combines Negative's razor-sharp burin line carving with Granular's tactile stipple grain.
+ * Bright anatomical highlights render as dense Ivory (#FFF8EF) stipple granules,
+ * midtones flow through blue-noise-jittered Atkinson halftones & crisp hatching ridges,
+ * and shadows dissolve transparently straight into #C72D20 Vermilion.
+ */
+export async function renderIcarusLuminousGranularPlate({
+  inputPath,
+  crop,
+  widths,
+  outDir,
+  outputBase,
+  highlightRgb = [255, 248, 239],
+  quality = 76,
+  alphaQuality = 62,
+  roundel = { cx: 0.484, cy: 0.51, r: 0.572, inner: 0.86, outer: 0.975 },
+  composition = { cx: 0.48, cy: 0.52, rx: 0.49, ry: 0.49, innerRatio: 0.64, outerRatio: 1.04 },
+}) {
+  const blueNoise = getBlueNoiseTile(64);
+  const outputs = [];
+
+  for (const w of widths) {
+    const outW = Math.min(w, crop.width);
+    const outH = Math.round((outW * crop.height) / crop.width);
+    const { tones, width, height } = await extractNormalizedTones({
+      inputPath,
+      crop,
+      targetWidth: outW,
+      targetHeight: outH,
+      blackPoint: 52,
+      whitePoint: 210,
+      gamma: 1.0,
+      lineBoost: 0.48,
+      lineRadius: 2,
+    });
+
+    const len = width * height;
+    const avgSmall = boxBlurGray(tones, width, height, 2);
+    const avgMed = boxBlurGray(tones, width, height, Math.max(4, Math.round(width / 64)));
+
+    const inkField = new Float32Array(len);
+    const wideInk = new Float32Array(len);
+    for (let i = 0; i < len; i++) {
+      inkField[i] = clamp01((0.58 - tones[i]) / 0.58);
+      wideInk[i] = clamp01((0.70 - tones[i]) / 0.70);
+    }
+    const envClose = boxBlurGray(inkField, width, height, Math.max(4, Math.round(width / 64)));
+    const envWide = boxBlurGray(wideInk, width, height, Math.max(10, Math.round(width / 24)));
+
+    const target = new Float32Array(len);
+    for (let y = 0; y < height; y++) {
+      const v = y / height;
+      const ny = (y & 63) * 64;
+      const row = y * width;
+      for (let x = 0; x < width; x++) {
+        const u = x / width;
+        const i = row + x;
+        const t = tones[i];
+        const stroke = clamp01((avgSmall[i] - t) * 3.0);
+        const ridge = clamp01((t - avgSmall[i]) * 2.5);
+
+        const rMask = evalRoundelMask(u, v, roundel);
+        const compDist = Math.hypot((u - composition.cx) / composition.rx, (v - composition.cy) / composition.ry);
+        const cMask = 1 - smoothstep(composition.innerRatio, composition.outerRatio, compDist);
+        const frameMask = rMask * cMask;
+
+        const prox = clamp01(envClose[i] * 3.0 + envWide[i] * 1.55);
+        const blankSky = smoothstep(0.68, 0.88, avgMed[i]) * (1 - smoothstep(0.16, 0.44, prox));
+        const formGate = 1 - blankSky * 0.94;
+
+        let lum = smoothstep(0.20, 0.83, t);
+        lum = Math.pow(lum, 0.90) * 0.89;
+        lum = clamp01((lum + ridge * 0.28 * (1 - smoothstep(0.64, 0.90, lum))) * (1 - stroke * 0.88));
+
+        const bn = blueNoise[ny + (x & 63)];
+        const dissolve =
+          frameMask >= 0.9
+            ? 1.0
+            : frameMask <= 0.02
+              ? 0.0
+              : clamp01((frameMask - bn * 0.48) / 0.52) * 0.65 + frameMask * 0.35;
+
+        target[i] = lum * formGate * dissolve;
+      }
+    }
+
+    const stipple = quantizeLuminousStipple(target, width, height, blueNoise, 0.48);
+    const rgba = Buffer.alloc(len * 4);
+    for (let i = 0; i < len; i++) {
+      const o = i * 4;
+      rgba[o] = highlightRgb[0];
+      rgba[o + 1] = highlightRgb[1];
+      rgba[o + 2] = highlightRgb[2];
+      rgba[o + 3] = stipple[i] > 0.05 ? Math.round(clamp01(stipple[i]) * 255) : 0;
+    }
+
+    const outName = `${outputBase}-${w}.webp`;
+    const outPath = path.join(outDir, outName);
+    await sharp(rgba, { raw: { width, height, channels: 4 } })
+      .webp({ quality, alphaQuality, smartSubsample: false })
+      .toFile(outPath);
+
+    const stat = fs.statSync(outPath);
+    outputs.push({ outName, outPath, width, height, bytes: stat.size });
+  }
+  return outputs;
+}
+
+/**
+ * Renders Night Hero plate with Silver-Bone (#E8E2D7), deep ember crimson midtones (#48100C),
+ * and organic tonal integration directly onto transparent Charcoal Obsidian (#0D0C0B) canvas
+ * without hard rectangular vignette framing.
  */
 export async function renderNessusNightPlate({
   inputPath,
@@ -414,12 +574,24 @@ export async function renderNessusNightPlate({
   outputBase,
   preset = 'none',
   quality = 86,
+  alphaQuality = 82,
+  focus = {
+    type: 'multi-ellipse',
+    lobes: [
+      { cx: 0.446, cy: 0.149, rx: 0.276, ry: 0.151, inner: 0.65, outer: 1.12, power: 2.0, weight: 1.0 },
+      { cx: 0.458, cy: 0.482, rx: 0.326, ry: 0.353, inner: 0.66, outer: 1.10, power: 2.0, weight: 1.0 },
+      { cx: 0.258, cy: 0.462, rx: 0.201, ry: 0.162, inner: 0.56, outer: 1.04, power: 2.0, weight: 0.96 },
+      { cx: 0.295, cy: 0.816, rx: 0.213, ry: 0.151, inner: 0.58, outer: 1.12, power: 2.0, weight: 1.0 },
+      { cx: 0.672, cy: 0.775, rx: 0.301, ry: 0.202, inner: 0.60, outer: 1.04, power: 2.0, weight: 1.0 },
+    ],
+  },
 }) {
   const activePreset = preset && preset !== 'none' ? normalizePreset(preset, 'bayer') : 'none';
+  const blueNoise = getBlueNoiseTile(64);
   const outputs = [];
   const bgRgb = [13, 12, 11];
-  const crimsonRgb = [54, 13, 10];
-  const boneRgb = [223, 217, 206];
+  const crimsonRgb = [72, 16, 12];
+  const boneRgb = [232, 226, 215];
 
   for (const w of widths) {
     const outW = Math.min(w, crop.width);
@@ -429,10 +601,10 @@ export async function renderNessusNightPlate({
       crop,
       targetWidth: outW,
       targetHeight: outH,
-      blackPoint: 54,
-      whitePoint: 208,
-      gamma: 1.04,
-      lineBoost: 0.25,
+      blackPoint: 50,
+      whitePoint: 212,
+      gamma: 1.22,
+      lineBoost: 0.18,
       lineRadius: 2,
     });
 
@@ -450,35 +622,42 @@ export async function renderNessusNightPlate({
             softness: activePreset === 'atkinson' ? 0.0 : 0.28,
           });
 
-    const rgb = Buffer.alloc(width * height * 3);
+    const rgba = Buffer.alloc(width * height * 4);
     for (let y = 0; y < height; y++) {
       const v = y / height;
-      const fy = Math.min(smoothstep(0, 0.032, v), smoothstep(0, 0.032, 1 - v));
+      const ny = (y & 63) * 64;
+      const rimY = Math.min(smoothstep(0.008, 0.036, v), smoothstep(0.008, 0.036, 1 - v));
       const row = y * width;
       for (let x = 0; x < width; x++) {
         const u = x / width;
-        const fx = Math.min(smoothstep(0, 0.032, u), smoothstep(0, 0.032, 1 - u));
-        const edge = fx * fy;
+        const rimX = Math.min(smoothstep(0.008, 0.036, u), smoothstep(0.008, 0.036, 1 - u));
+        const spot = evalFocusMask(x, y, width, height, focus) * rimX * rimY;
+        const bNoise = (blueNoise[ny + (x & 63)] - 0.5) * 0.09;
         const i = row + x;
-        const t = tones[i];
 
-        const baseColor =
-          t < 0.30
-            ? mixRgb(bgRgb, crimsonRgb, t / 0.30)
-            : mixRgb(crimsonRgb, boneRgb, (t - 0.30) / 0.70);
+        // Peripheral shadow dissolution: woodcut recesses vanish directly into #0D0C0B obsidian,
+        // keeping focal anatomy razor crisp while melting outer edges organically into night canvas.
+        const localFloor = 0.15 + (1 - spot) * 0.64 + bNoise * (1 - spot * 0.85);
+        const t = clamp01(smoothstep(localFloor, 0.92, tones[i]) * Math.pow(spot, 0.24));
 
-        const [r, g, b] = mixRgb(bgRgb, baseColor, edge);
-        const o = i * 3;
-        rgb[o] = r;
-        rgb[o + 1] = g;
-        rgb[o + 2] = b;
+        const [r, g, b] =
+          t < 0.34
+            ? mixRgb(bgRgb, crimsonRgb, t / 0.34)
+            : mixRgb(crimsonRgb, boneRgb, (t - 0.34) / 0.66);
+        const alpha = smoothstep(0.015, 0.14, t);
+
+        const o = i * 4;
+        rgba[o] = r;
+        rgba[o + 1] = g;
+        rgba[o + 2] = b;
+        rgba[o + 3] = Math.round(alpha * 255);
       }
     }
 
     const outName = `${outputBase}-${w}.webp`;
     const outPath = path.join(outDir, outName);
-    await sharp(rgb, { raw: { width, height, channels: 3 } })
-      .webp({ quality, smartSubsample: false })
+    await sharp(rgba, { raw: { width, height, channels: 4 } })
+      .webp({ quality, alphaQuality, smartSubsample: false })
       .toFile(outPath);
 
     const stat = fs.statSync(outPath);

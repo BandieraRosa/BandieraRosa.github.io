@@ -29,6 +29,7 @@ import {
 } from '../src/lib/dither-presets.mjs';
 import {
   renderIcarusGranularPlate,
+  renderIcarusLuminousGranularPlate,
   renderIcarusNegativePlate,
   renderNessusNightPlate,
   renderSubcutisMultiPreset,
@@ -205,9 +206,9 @@ async function main() {
 
   const icarusPath = path.join(MASTERS_DIR, 'icarus-343580.jpg');
   const ixionPath = path.join(MASTERS_DIR, 'ixion-343582.jpg');
-  const nessusPath = path.join(MASTERS_DIR, 'candidate-415099.jpg');
+  const herculesNightPath = path.join(MASTERS_DIR, 'hercules-cacus-148337.jpg');
 
-  for (const p of [icarusPath, ixionPath, nessusPath]) {
+  for (const p of [icarusPath, ixionPath, herculesNightPath]) {
     if (!fs.existsSync(p)) {
       throw new Error(`缺少馆藏原图: ${p}`);
     }
@@ -309,6 +310,24 @@ async function main() {
     },
   });
 
+  // 1d. Icarus 校样 III — Luminous Granular Plate（兼具 Negative 的刻线锐度与 Granular 的象牙白高亮 stipple 颗粒）
+  const icarusLuminousGranularDesktop = await renderIcarusLuminousGranularPlate({
+    inputPath: icarusPath,
+    crop: icarusDesktopCrop,
+    widths: [640, 960, 1440],
+    outDir: OUT_DIR,
+    outputBase: 'icarus-luminous-granular-desktop',
+  });
+  const icarusLuminousGranularMobile = await renderIcarusLuminousGranularPlate({
+    inputPath: icarusPath,
+    crop: icarusMobileCrop,
+    widths: [640, 960],
+    outDir: OUT_DIR,
+    outputBase: 'icarus-luminous-granular-mobile',
+    roundel: { cx: 0.484, cy: 0.59, r: 0.562, inner: 0.86, outer: 0.975 },
+    composition: { cx: 0.48, cy: 0.60, rx: 0.49, ry: 0.49, innerRatio: 0.64, outerRatio: 1.04 },
+  });
+
   // 2. Ixion：完整圆形版画与外圈题字，正相朱砂印于象牙白
   const ixionCrop = { left: 38, top: 20, width: 1860, height: 1860 };
   const ixionPlates = await renderDuotonePlate({
@@ -326,33 +345,35 @@ async function main() {
     quality: 82,
   });
 
-  // 3. Night Hero：Sebald Beham《Lichas Bringing the Garment of Nessus to Hercules》（1542，Met 17.3.476）
-  // 高光银骨白、暗红阴影细节、炭黑夜底并融入四边夜色
-  const nessusNightCrop = { left: 95, top: 100, width: 2978, height: 2016 };
-  const nessusNight = await renderNessusNightPlate({
-    inputPath: nessusPath,
-    crop: nessusNightCrop,
+  // 3. Night Hero：Hendrick Goltzius《Hercules and Cacus》（1588 明暗木刻版画，CMA 1975.60）
+  // 紧贴人物主体裁剪以消除左右冗余暗边，放大夜间画面占比使视觉体量与日间 Icarus 对齐
+  const herculesNightCrop = { left: 340, top: 40, width: 2040, height: 3080 };
+  const herculesNight = await renderNessusNightPlate({
+    inputPath: herculesNightPath,
+    crop: herculesNightCrop,
     widths: [640, 960, 1280],
     outDir: OUT_DIR,
-    outputBase: 'nessus-night',
+    outputBase: 'hercules-night',
     preset: cli.nightPreset,
     quality: 86,
   });
 
-  // 移除已替换的旧版 Laocoön 夜间图（如仍遗留在输出目录）
+  // 清理旧版夜间输出残留
   for (const w of [640, 960, 1280]) {
-    const staleLaocoon = path.join(OUT_DIR, `laocoon-night-${w}.webp`);
-    if (fs.existsSync(staleLaocoon)) fs.unlinkSync(staleLaocoon);
+    for (const oldPrefix of ['laocoon-night', 'nessus-night']) {
+      const stale = path.join(OUT_DIR, `${oldPrefix}-${w}.webp`);
+      if (fs.existsSync(stale)) fs.unlinkSync(stale);
+    }
   }
 
-  // 4. Subcutis 局部近景（涅索斯毒衫领口与衣褶交接特写，生成 Bayer / Atkinson / Stochastic 三套预设）
+  // 4. Subcutis 局部近景（赫拉克勒斯与卡库斯烈焰搏斗局部，生成 Bayer / Atkinson / Stochastic 三套预设）
   const subcutisInfo = await renderSubcutisMultiPreset({
-    inputPath: nessusPath,
+    inputPath: herculesNightPath,
     crop: {
-      left: 1020,
-      top: 530,
-      width: 1120,
-      height: 1568,
+      left: 940,
+      top: 1620,
+      width: 1200,
+      height: 1680,
     },
     outDir: OUT_DIR,
     defaultPreset: cli.subcutisPreset,
@@ -373,8 +394,10 @@ async function main() {
         icarusNegativeMobile,
         icarusGranularDesktop,
         icarusGranularMobile,
+        icarusLuminousGranularDesktop,
+        icarusLuminousGranularMobile,
         ixionPlates,
-        nessusNight,
+        herculesNight,
         subcutisInfo,
         grainBytes,
       },
