@@ -1,7 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { createEphemeralVaultFixture } from '../fixtures/synthetic-vault.mjs';
 
-const SYNTHETIC_PASS = 'bandiera-synthetic-test-passphrase-2026';
+const vaultFixture = createEphemeralVaultFixture();
 
 async function expectNoSeriousViolations(page, label) {
   const results = await new AxeBuilder({ page })
@@ -40,10 +41,11 @@ test('公开页面日夜双主题与 Subcutis 无障碍 WCAG 2.2 AA 检验', asy
   await page.goto('/search');
   await expectNoSeriousViolations(page, '搜索页');
 
+  await vaultFixture.mount(page);
   await page.goto('/suture');
   await expectNoSeriousViolations(page, '门禁页 Suture');
 
-  await page.locator('#suture-passphrase').fill(SYNTHETIC_PASS);
+  await page.locator('#suture-passphrase').fill(vaultFixture.passphrase);
   await page.locator('#suture-submit').click();
   await expect(page.locator('#subcutis-vault-root')).toBeVisible({ timeout: 15_000 });
   await expectNoSeriousViolations(page, 'Subcutis 解锁索引');

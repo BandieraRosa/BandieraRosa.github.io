@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createEphemeralVaultFixture } from '../fixtures/synthetic-vault.mjs';
 
-const SYNTHETIC_PASS = 'bandiera-synthetic-test-passphrase-2026';
+const vaultFixture = createEphemeralVaultFixture();
 const SCREENSHOT_DIR = '/home/bandiera/.gemini/antigravity/brain/afcfb16a-1307-40dd-be5c-2cb49376e338/scratch';
 
 fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
@@ -343,6 +344,7 @@ test.describe('Suture / Subcutis 安全门禁、严格 CSP 与状态机验收', 
       }
     });
 
+    await vaultFixture.mount(page);
     await page.setViewportSize({ width: 1280, height: 850 });
     await page.goto('/');
 
@@ -371,7 +373,7 @@ test.describe('Suture / Subcutis 安全门禁、严格 CSP 与状态机验收', 
     await expect(input).toHaveValue('');
 
     // 3. 正确口令解密并 history.replaceState 切换为 /subcutis
-    await input.fill(SYNTHETIC_PASS);
+    await input.fill(vaultFixture.passphrase);
     await page.locator('#suture-submit').click();
     await expect(page.locator('#subcutis-vault-root')).toBeVisible({ timeout: 15_000 });
     expect(new URL(page.url()).pathname).toBe('/subcutis');
@@ -383,8 +385,8 @@ test.describe('Suture / Subcutis 安全门禁、严格 CSP 与状态机验收', 
       cookies: document.cookie,
       xssProbe: window.__XSS_PROBE || false,
     }));
-    expect(storageCheck.ls).not.toContain(SYNTHETIC_PASS);
-    expect(storageCheck.ss).not.toContain(SYNTHETIC_PASS);
+    expect(storageCheck.ls).not.toContain(vaultFixture.passphrase);
+    expect(storageCheck.ss).not.toContain(vaultFixture.passphrase);
     expect(storageCheck.cookies).toBe('');
     expect(storageCheck.xssProbe).toBe(false);
 
