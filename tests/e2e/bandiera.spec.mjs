@@ -162,6 +162,7 @@ test.describe('Bandiera 公开表层功能、视觉与响应式验证', () => {
     expect(nightArtMetrics.borderLeftWidth).toBe('0px');
     expect(nightArtMetrics.figureHeight).toBeGreaterThanOrEqual(680);
 
+    await page.waitForFunction(() => !document.documentElement.classList.contains('is-theme-switching'));
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'home-night-desktop.png') });
 
     await page.locator('#night-folio').evaluate((el) => el.scrollIntoView({ block: 'start' }));
@@ -298,6 +299,7 @@ test.describe('Bandiera 公开表层功能、视觉与响应式验证', () => {
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'home-day-mobile-375.png') });
     await page.locator('#theme-toggle-mobile').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
+    await page.waitForFunction(() => !document.documentElement.classList.contains('is-theme-switching'));
     const nightMobileOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,
     );
@@ -453,5 +455,418 @@ test.describe('Suture / Subcutis 安全门禁、严格 CSP 与状态机验收', 
       .first()
       .evaluate((el) => getComputedStyle(el).transitionDuration);
     expect(parseFloat(transitionDuration)).toBeLessThanOrEqual(0.01);
+  });
+});
+
+test.describe('全局日夜水平印版替换转场规范验收', () => {
+  test('公共页面全路由双向印版转场、方向边界、桌面与移动端一致及状态焦点无误', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+
+    const installVtSpy = async () => {
+      await page.evaluate(() => {
+        window.__vtRecords = [];
+        if (window.__vtHooked) return;
+        window.__vtHooked = true;
+        const orig = document.startViewTransition.bind(document);
+        document.startViewTransition = function (arg) {
+          const types = Array.isArray(arg?.types) ? [...arg.types] : [];
+          const vt = orig(arg);
+          vt.ready.then(() => {
+            const anims = document.getAnimations();
+            const newAnim = anims.find((a) => a.effect?.pseudoElement === '::view-transition-new(root)');
+            const oldAnim = anims.find((a) => a.effect?.pseudoElement === '::view-transition-old(root)');
+            const timing = newAnim?.effect?.getComputedTiming();
+            const newStyle = getComputedStyle(document.documentElement, '::view-transition-new(root)');
+            window.__vtRecords.push({
+              types,
+              newName: newAnim ? newAnim.animationName : null,
+              hasOldAnim: Boolean(oldAnim),
+              duration: timing?.duration ?? null,
+              timingFn: newStyle.animationTimingFunction,
+              mixBlendMode: newStyle.mixBlendMode,
+            });
+          });
+          return vt;
+        };
+      });
+    };
+
+    const routes = [
+      '/',
+      '/projects',
+      '/projects/placeholder-replay-runtime',
+      '/blog',
+      '/blog/placeholder-kv-cache-notes',
+      '/archive',
+      '/search',
+      '/404',
+    ];
+
+    for (const vp of [
+      { label: 'desktop', width: 1280, height: 800, toggleSel: '#theme-toggle-desktop' },
+      { label: 'mobile', width: 375, height: 812, toggleSel: '#theme-toggle-mobile' },
+    ]) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.emulateMedia({ colorScheme: 'light' });
+
+      for (const route of routes) {
+        await page.goto(route);
+        await page.evaluate(() => localStorage.removeItem('bandiera-theme'));
+        await page.reload();
+        await page.waitForLoadState('networkidle');
+        await installVtSpy();
+
+        const toggle = page.locator(vp.toggleSel);
+        await toggle.focus();
+
+        // Day -> Night (右向左)
+        await toggle.click();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
+        await page.waitForFunction(() => !document.documentElement.classList.contains('is-theme-switching'));
+
+        await expect(toggle).toBeFocused();
+        await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+        const lsNight = await page.evaluate(() => localStorage.getItem('bandiera-theme'));
+        expect(lsNight).toBe('night');
+        const overflowNight = await page.evaluate(
+          () => document.documentElement.scrollWidth > window.innerWidth,
+        );
+        expect(overflowNight, `${vp.label} ${route} Night 溢出`).toBe(false);
+
+        // Night -> Day (左向右)
+        await toggle.click();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'day');
+        await page.waitForFunction(() => !document.documentElement.classList.contains('is-theme-switching'));
+
+        await expect(toggle).toBeFocused();
+        await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+        const lsDay = await page.evaluate(() => localStorage.getItem('bandiera-theme'));
+        expect(lsDay).toBe('day');
+        const overflowDay = await page.evaluate(
+          () => document.documentElement.scrollWidth > window.innerWidth,
+        );
+        expect(overflowDay, `${vp.label} ${route} Day 溢出`).toBe(false);
+
+        const records = await page.evaluate(() => window.__vtRecords);
+        expect(records.length, `${vp.label} ${route} 应触发双向 2 次同文档 View Transition`).toBe(2);
+
+        const [toNight, toDay] = records;
+        expect(toNight.types).toEqual(['theme-to-night']);
+        expect(toNight.newName).toMatch(/^vt-plate-wipe-left(-grained)?$/);
+        expect(toNight.hasOldAnim).toBe(false);
+        expect(toNight.duration).toBe(480);
+        expect(toNight.timingFn).toBe('cubic-bezier(0.33, 1, 0.68, 1)');
+        expect(toNight.mixBlendMode).toBe('normal');
+
+        expect(toDay.types).toEqual(['theme-to-day']);
+        expect(toDay.newName).toMatch(/^vt-plate-wipe-right(-grained)?$/);
+        expect(toDay.hasOldAnim).toBe(false);
+        expect(toDay.duration).toBe(480);
+        expect(toDay.timingFn).toBe('cubic-bezier(0.33, 1, 0.68, 1)');
+        expect(toDay.mixBlendMode).toBe('normal');
+      }
+    }
+
+    // 校验显影方向性：t=60ms (~33% 进度) 时，Day->Night 边界应位于画幅右侧 (>720px)，Night->Day 边界应位于画幅左侧 (<560px)
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/archive');
+    await page.waitForLoadState('networkidle');
+
+    await page.evaluate(() => {
+      window.__pauseMid = 60;
+      const orig = document.startViewTransition.bind(document);
+      document.startViewTransition = function (arg) {
+        const vt = orig(arg);
+        vt.ready.then(() => {
+          const anim = document.getAnimations().find(
+            (a) => a.effect?.pseudoElement === '::view-transition-new(root)',
+          );
+          if (anim && window.__pauseMid !== undefined) {
+            anim.pause();
+            anim.currentTime = window.__pauseMid;
+          }
+        });
+        return vt;
+      };
+    });
+
+    await page.locator('#theme-toggle-desktop').click();
+    await page.waitForTimeout(180);
+    const pngToNight = await page.screenshot();
+
+    await page.evaluate(() => {
+      for (const a of document.getAnimations()) {
+        if (a.effect?.pseudoElement?.startsWith('::view-transition')) a.finish();
+      }
+    });
+    await page.waitForTimeout(80);
+
+    await page.locator('#theme-toggle-desktop').click();
+    await page.waitForTimeout(180);
+    const pngToDay = await page.screenshot();
+
+    const { default: sharp } = await import('sharp');
+    const inspectEdge = async (buf) => {
+      const { data, info } = await sharp(buf).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      const y = 36; // 导航栏纯色区域
+      const px = (x) => {
+        const i = (y * info.width + x) * 4;
+        return [data[i], data[i + 1], data[i + 2]];
+      };
+      // 在 y=95 非字区域（纯纸面 #F9F5ED ~249 到 纯夜底 #0D0C0B ~13）精确测量显影边界中心与过渡列宽
+      const yBand = 95;
+      const mixXs = [];
+      for (let x = 150; x < 1130; x++) {
+        const r = data[(yBand * info.width + x) * 4];
+        if (r > 30 && r < 235) mixXs.push(x);
+      }
+      const seamX = mixXs.length ? mixXs.reduce((a, b) => a + b, 0) / mixXs.length : -1;
+      return { leftEdgeR: px(20)[0], rightEdgeR: px(info.width - 20)[0], mixCols: mixXs.length, seamX };
+    };
+
+    const nightEdge = await inspectEdge(pngToNight);
+    const dayEdge = await inspectEdge(pngToDay);
+    // Day->Night: 从右向左扫过，60ms 时右侧已变夜、左侧仍为昼、边界位于右半区 (> 720px)
+    expect(nightEdge.leftEdgeR).toBeGreaterThan(230);
+    expect(nightEdge.rightEdgeR).toBeLessThan(30);
+    expect(nightEdge.seamX).toBeGreaterThan(720);
+    expect(nightEdge.mixCols).toBeGreaterThanOrEqual(4);
+    expect(nightEdge.mixCols).toBeLessThanOrEqual(12);
+
+    // Night->Day: 从左向右扫过，60ms 时左侧已变昼、右侧仍为夜、边界位于左半区 (< 560px)
+    expect(dayEdge.leftEdgeR).toBeGreaterThan(230);
+    expect(dayEdge.rightEdgeR).toBeLessThan(30);
+    expect(dayEdge.seamX).toBeLessThan(560);
+    expect(dayEdge.mixCols).toBeGreaterThanOrEqual(4);
+    expect(dayEdge.mixCols).toBeLessThanOrEqual(12);
+
+    expect(errors).toEqual([]);
+  });
+
+  test('日夜 Folio 对应滚动锚点与正文排版度量 / 阅读位置稳定', async ({ page }) => {
+    for (const vp of [
+      { width: 1280, height: 800, toggleSel: '#theme-toggle-desktop' },
+      { width: 375, height: 812, toggleSel: '#theme-toggle-mobile' },
+    ]) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.emulateMedia({ colorScheme: 'light' });
+      await page.goto('/');
+      await page.waitForLoadState('networkidle');
+
+      // 滚动至 Day Folio (#interlude)，预热并校准视觉位置
+      await page.locator('#interlude').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+      await page.waitForFunction(() => {
+        const img = document.querySelector('#night-folio img');
+        return Boolean(img && img.complete && img.naturalWidth > 0);
+      });
+      const interludeTopBefore = await page
+        .locator('#interlude')
+        .evaluate((el) => el.getBoundingClientRect().top);
+
+      // Day -> Night：Night Folio (#night-folio) 与原 Day Folio 建立对应锚点，垂直起点保持一致
+      await page.locator(vp.toggleSel).click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
+      await page.waitForFunction(() => !document.documentElement.classList.contains('is-theme-switching'));
+      await expect(page.locator('#night-folio')).toBeVisible();
+      const nightFolioTop = await page
+        .locator('#night-folio')
+        .evaluate((el) => el.getBoundingClientRect().top);
+      expect(Math.abs(nightFolioTop - interludeTopBefore)).toBeLessThanOrEqual(4);
+
+      // Night -> Day：回到 Day Folio (#interlude)，不跳回 #writing，位置对齐一致
+      await page.locator(vp.toggleSel).click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'day');
+      await page.waitForFunction(() => !document.documentElement.classList.contains('is-theme-switching'));
+      await expect(page.locator('#interlude')).toBeVisible();
+      const interludeTopAfter = await page
+        .locator('#interlude')
+        .evaluate((el) => el.getBoundingClientRect().top);
+      expect(Math.abs(interludeTopAfter - interludeTopBefore)).toBeLessThanOrEqual(4);
+
+      // 文章正文页：保持文字度量、段落几何和滚动阅读位置完全不变
+      for (const postUrl of ['/blog/placeholder-kv-cache-notes', '/blog/placeholder-noon-essay']) {
+        await page.goto(postUrl);
+        await page.waitForLoadState('networkidle');
+        await page.evaluate(() => window.scrollTo(0, 420));
+        await page.waitForTimeout(100);
+
+        const beforeMetrics = await page.evaluate(() => {
+          const p = document.querySelector('#article-body p');
+          const r = p.getBoundingClientRect();
+          const cs = getComputedStyle(p);
+          return {
+            scrollY: window.scrollY,
+            fontSize: cs.fontSize,
+            lineHeight: cs.lineHeight,
+            fontFamily: cs.fontFamily,
+            width: r.width,
+            height: r.height,
+            top: r.top,
+          };
+        });
+
+        await page.locator(vp.toggleSel).click();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
+        await page.waitForFunction(() => !document.documentElement.classList.contains('is-theme-switching'));
+
+        const nightMetrics = await page.evaluate(() => {
+          const p = document.querySelector('#article-body p');
+          const r = p.getBoundingClientRect();
+          const cs = getComputedStyle(p);
+          return {
+            scrollY: window.scrollY,
+            fontSize: cs.fontSize,
+            lineHeight: cs.lineHeight,
+            fontFamily: cs.fontFamily,
+            width: r.width,
+            height: r.height,
+            top: r.top,
+          };
+        });
+        expect(nightMetrics).toEqual(beforeMetrics);
+
+        await page.locator(vp.toggleSel).click();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'day');
+        await page.waitForFunction(() => !document.documentElement.classList.contains('is-theme-switching'));
+
+        const backDayMetrics = await page.evaluate(() => {
+          const p = document.querySelector('#article-body p');
+          const r = p.getBoundingClientRect();
+          const cs = getComputedStyle(p);
+          return {
+            scrollY: window.scrollY,
+            fontSize: cs.fontSize,
+            lineHeight: cs.lineHeight,
+            fontFamily: cs.fontFamily,
+            width: r.width,
+            height: r.height,
+            top: r.top,
+          };
+        });
+        expect(backDayMetrics).toEqual(beforeMetrics);
+      }
+    }
+  });
+
+  test('连续快速点击、五类即时降级条件及 Subcutis 视觉隔离', async ({ page, context }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    // 1. 首次加载不触发 ViewTransition，连续 3 次快速点击只保留最新意图且不叠加转场
+    await page.addInitScript(() => {
+      window.__vtCount = 0;
+      const orig = Document.prototype.startViewTransition;
+      if (typeof orig === 'function') {
+        Document.prototype.startViewTransition = function (arg) {
+          window.__vtCount++;
+          return orig.call(this, arg);
+        };
+      }
+    });
+
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    expect(await page.evaluate(() => window.__vtCount)).toBe(0); // 首次加载降级即时状态
+
+    const toggle = page.locator('#theme-toggle-desktop');
+    await toggle.focus();
+    await toggle.click();
+    await page.waitForTimeout(80);
+    await toggle.click();
+    await page.waitForTimeout(80);
+    await toggle.click();
+    await page.waitForTimeout(650);
+
+    const rapidState = await page.evaluate(() => ({
+      theme: document.documentElement.dataset.theme,
+      ls: localStorage.getItem('bandiera-theme'),
+      pressed: document.getElementById('theme-toggle-desktop')?.getAttribute('aria-pressed'),
+      activeId: document.activeElement?.id,
+      switching: document.documentElement.classList.contains('is-theme-switching'),
+      activeVtAnims: document
+        .getAnimations()
+        .filter((a) => a.effect?.pseudoElement?.includes('view-transition')).length,
+    }));
+    expect(rapidState).toEqual({
+      theme: 'night',
+      ls: 'night',
+      pressed: 'true',
+      activeId: 'theme-toggle-desktop',
+      switching: false,
+      activeVtAnims: 0,
+    });
+
+    // 2. 系统主题变化（无用户显式覆盖时）降级为即时切换
+    await page.evaluate(() => {
+      localStorage.removeItem('bandiera-theme');
+      window.__vtCount = 0;
+    });
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'day');
+    expect(await page.evaluate(() => window.__vtCount)).toBe(0);
+
+    // 3. Reduced Motion 降级即时切换
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await toggle.click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
+    expect(await page.evaluate(() => window.__vtCount)).toBe(0);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+
+    // 4. 资源未就绪（阻断颗粒纹理资源请求）降级即时切换
+    await page.evaluate(() => localStorage.removeItem('bandiera-theme'));
+    const grainBlockedPage = await context.newPage();
+    await grainBlockedPage.route('**/assets/engravings/grain-texture.png', (route) => route.abort());
+    await grainBlockedPage.addInitScript(() => {
+      window.__vtCount = 0;
+      const orig = Document.prototype.startViewTransition;
+      if (typeof orig === 'function') {
+        Document.prototype.startViewTransition = function (arg) {
+          window.__vtCount++;
+          return orig.call(this, arg);
+        };
+      }
+    });
+    await grainBlockedPage.goto('/blog');
+    await grainBlockedPage.waitForLoadState('networkidle');
+    await expect(grainBlockedPage.locator('html')).toHaveAttribute('data-theme', 'day');
+    await grainBlockedPage.locator('#theme-toggle-desktop').click();
+    await expect(grainBlockedPage.locator('html')).toHaveAttribute('data-theme', 'night');
+    expect(await grainBlockedPage.evaluate(() => window.__vtCount)).toBe(0);
+    await grainBlockedPage.close();
+
+    // 5. 浏览器不支持 startViewTransition 时降级即时切换
+    await page.evaluate(() => localStorage.removeItem('bandiera-theme'));
+    const noVtPage = await context.newPage();
+    await noVtPage.addInitScript(() => {
+      Object.defineProperty(Document.prototype, 'startViewTransition', {
+        configurable: true,
+        get: () => undefined,
+      });
+    });
+    await noVtPage.goto('/archive');
+    await noVtPage.waitForLoadState('networkidle');
+    await expect(noVtPage.locator('html')).toHaveAttribute('data-theme', 'day');
+    await noVtPage.locator('#theme-toggle-desktop').click();
+    await expect(noVtPage.locator('html')).toHaveAttribute('data-theme', 'night');
+    await noVtPage.locator('#theme-toggle-desktop').click();
+    await expect(noVtPage.locator('html')).toHaveAttribute('data-theme', 'day');
+    await noVtPage.close();
+
+    // 6. Subcutis 保持独立视觉体系，不参与公共页面快照转场
+    await vaultFixture.mount(page);
+    await page.evaluate(() => { window.__vtCount = 0; });
+    await page.goto('/suture');
+    await page.locator('#suture-passphrase').fill(vaultFixture.passphrase);
+    await page.locator('#suture-submit').click();
+    await expect(page.locator('#subcutis-vault-root')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'subcutis');
+    await expect(page.locator('.js-theme-toggle')).toHaveCount(0);
+    expect(await page.evaluate(() => window.__vtCount)).toBe(0);
   });
 });

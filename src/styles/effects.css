@@ -4,6 +4,7 @@
   inset: 0;
   pointer-events: none;
   z-index: 5;
+  background-image: url('/assets/engravings/grain-texture.png');
   background-repeat: repeat;
   background-size: 128px 128px;
 }
@@ -13,12 +14,10 @@
 }
 
 :root[data-theme="night"] .surface-grain {
-  background-image: url('/assets/engravings/grain-texture.png');
   opacity: 0.035;
 }
 
 :root[data-theme="subcutis"] .surface-grain {
-  background-image: url('/assets/engravings/grain-texture.png');
   opacity: 0.025;
 }
 
@@ -148,8 +147,134 @@ html.is-theme-switching *::after {
   display: none;
 }
 
+/* 全局日夜水平印版替换转场（480ms cubic-bezier(0.33, 1, 0.68, 1)） */
+@keyframes vt-plate-wipe-left {
+  from {
+    -webkit-mask-position: 0% 0%;
+    mask-position: 0% 0%;
+  }
+  to {
+    -webkit-mask-position: 100% 0%;
+    mask-position: 100% 0%;
+  }
+}
+
+@keyframes vt-plate-wipe-right {
+  from {
+    -webkit-mask-position: 100% 0%;
+    mask-position: 100% 0%;
+  }
+  to {
+    -webkit-mask-position: 0% 0%;
+    mask-position: 0% 0%;
+  }
+}
+
+@keyframes vt-plate-wipe-left-grained {
+  from {
+    mask-position: 0% 0%, 0px 0px, 0% 0%;
+  }
+  to {
+    mask-position: 100% 0%, 0px 0px, 100% 0%;
+  }
+}
+
+@keyframes vt-plate-wipe-right-grained {
+  from {
+    mask-position: 100% 0%, 0px 0px, 100% 0%;
+  }
+  to {
+    mask-position: 0% 0%, 0px 0px, 0% 0%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:is(:active-view-transition-type(theme-to-night), :active-view-transition-type(theme-to-day), [data-vt-dir="to-night"], [data-vt-dir="to-day"])::view-transition,
+  html:is(:active-view-transition-type(theme-to-night), :active-view-transition-type(theme-to-day), [data-vt-dir="to-night"], [data-vt-dir="to-day"])::view-transition-group(root),
+  html:is(:active-view-transition-type(theme-to-night), :active-view-transition-type(theme-to-day), [data-vt-dir="to-night"], [data-vt-dir="to-day"])::view-transition-image-pair(root),
+  html:is(:active-view-transition-type(theme-to-night), :active-view-transition-type(theme-to-day), [data-vt-dir="to-night"], [data-vt-dir="to-day"])::view-transition-old(root),
+  html:is(:active-view-transition-type(theme-to-night), :active-view-transition-type(theme-to-day), [data-vt-dir="to-night"], [data-vt-dir="to-day"])::view-transition-new(root) {
+    pointer-events: none;
+  }
+
+  html:is(:active-view-transition-type(theme-to-night), :active-view-transition-type(theme-to-day), [data-vt-dir="to-night"], [data-vt-dir="to-day"])::view-transition-group(root) {
+    animation: none;
+  }
+
+  html:is(:active-view-transition-type(theme-to-night), :active-view-transition-type(theme-to-day), [data-vt-dir="to-night"], [data-vt-dir="to-day"])::view-transition-image-pair(root) {
+    isolation: isolate;
+  }
+
+  html:is(:active-view-transition-type(theme-to-night), :active-view-transition-type(theme-to-day), [data-vt-dir="to-night"], [data-vt-dir="to-day"])::view-transition-old(root) {
+    animation: none;
+    opacity: 1;
+    mix-blend-mode: normal;
+  }
+
+  html:is(:active-view-transition-type(theme-to-night), :active-view-transition-type(theme-to-day), [data-vt-dir="to-night"], [data-vt-dir="to-day"])::view-transition-new(root) {
+    opacity: 1;
+    mix-blend-mode: normal;
+    animation-duration: 480ms;
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+    animation-fill-mode: both;
+  }
+
+  /* Day -> Night: 从右向左显影（8 CSS px 边界，无颗粒回退及降级共用） */
+  html:is(:active-view-transition-type(theme-to-night), [data-vt-dir="to-night"])::view-transition-new(root) {
+    -webkit-mask-image: linear-gradient(to right, transparent calc(50% - 4px), #000 calc(50% + 4px));
+    -webkit-mask-repeat: no-repeat;
+    -webkit-mask-size: calc(200% + 16px) 100%;
+    mask-image: linear-gradient(to right, transparent calc(50% - 4px), #000 calc(50% + 4px));
+    mask-repeat: no-repeat;
+    mask-size: calc(200% + 16px) 100%;
+    animation-name: vt-plate-wipe-left;
+  }
+
+  /* Night -> Day: 从左向右显影（8 CSS px 边界） */
+  html:is(:active-view-transition-type(theme-to-day), [data-vt-dir="to-day"])::view-transition-new(root) {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(50% - 4px), transparent calc(50% + 4px));
+    -webkit-mask-repeat: no-repeat;
+    -webkit-mask-size: calc(200% + 16px) 100%;
+    mask-image: linear-gradient(to right, #000 calc(50% - 4px), transparent calc(50% + 4px));
+    mask-repeat: no-repeat;
+    mask-size: calc(200% + 16px) 100%;
+    animation-name: vt-plate-wipe-right;
+  }
+
+  /* 固定印刷颗粒边缘调幅（±2 CSS px 嵌合于 8px 显影带；性能降级时由 .vt-no-grain 保留同轨迹印版替换） */
+  @supports (mask-composite: intersect) {
+    html:not(.vt-no-grain):is(:active-view-transition-type(theme-to-night), [data-vt-dir="to-night"])::view-transition-new(root) {
+      mask-image:
+        linear-gradient(to right, transparent calc(50% - 1px), #000 calc(50% + 4px)),
+        url('/assets/engravings/grain-texture.png'),
+        linear-gradient(to right, transparent calc(50% - 4px), #000 calc(50% + 2px));
+      mask-repeat: no-repeat, repeat, no-repeat;
+      mask-size: calc(200% + 16px) 100%, 160px 160px, calc(200% + 16px) 100%;
+      mask-composite: add, intersect;
+      animation-name: vt-plate-wipe-left-grained;
+    }
+
+    html:not(.vt-no-grain):is(:active-view-transition-type(theme-to-day), [data-vt-dir="to-day"])::view-transition-new(root) {
+      mask-image:
+        linear-gradient(to right, #000 calc(50% - 4px), transparent calc(50% + 1px)),
+        url('/assets/engravings/grain-texture.png'),
+        linear-gradient(to right, #000 calc(50% - 2px), transparent calc(50% + 4px));
+      mask-repeat: no-repeat, repeat, no-repeat;
+      mask-size: calc(200% + 16px) 100%, 160px 160px, calc(200% + 16px) 100%;
+      mask-composite: add, intersect;
+      animation-name: vt-plate-wipe-right-grained;
+    }
+  }
+}
+
 /* 减弱动态效果强制降级 */
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
   *,
   *::before,
   *::after {

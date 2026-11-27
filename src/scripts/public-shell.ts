@@ -2,8 +2,45 @@ import { copyTextWithFallback } from '../lib/clipboard';
 import { runArchiveSearch } from '../lib/pagefind-client';
 
 const THEME_STORAGE_KEY = 'bandiera-theme';
+const GRAIN_MASK_URL = '/assets/engravings/grain-texture.png';
 
-function syncThemeToggleState(theme: string): void {
+type ThemeMode = 'day' | 'night';
+
+interface ViewTransitionHandle {
+  finished: Promise<void>;
+  ready: Promise<void>;
+  updateCallbackDone: Promise<void>;
+  skipTransition(): void;
+}
+
+type StartViewTransitionFn = (
+  callbackOrOptions:
+    | (() => void | Promise<void>)
+    | { update: () => void | Promise<void>; types?: string[] },
+) => ViewTransitionHandle;
+
+interface CapturedAnchor {
+  id: string;
+  el: HTMLElement | null;
+  offsetTop: number;
+  focalFraction: number;
+}
+
+const PAIRED_ANCHOR: Record<string, string> = {
+  interlude: 'night-folio',
+  'night-folio': 'interlude',
+};
+
+const grainPreloadImg = new Image();
+grainPreloadImg.decoding = 'async';
+grainPreloadImg.src = GRAIN_MASK_URL;
+
+function getNavHeight(): number {
+  const header = document.querySelector<HTMLElement>('.site-header');
+  return header ? header.getBoundingClientRect().height : 72;
+}
+
+function syncThemeToggleState(theme: ThemeMode): void {
   const isNight = theme === 'night';
   document.querySelectorAll<HTMLButtonElement>('.js-theme-toggle').forEach((btn) => {
     btn.setAttribute('aria-pressed', isNight ? 'true' : 'false');
@@ -18,60 +55,365 @@ function syncThemeToggleState(theme: string): void {
   });
 }
 
-function captureAnchorBeforeToggle(): { el: HTMLElement | null; offsetTop: number } {
-  if (window.scrollY < 48) {
-    return { el: null, offsetTop: 0 };
+function persistTheme(theme: ThemeMode): void {
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    // 存储不可用时仅在内存切换
   }
-  const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-anchor-section]'));
-  for (const sec of sections) {
-    const rect = sec.getBoundingClientRect();
-    if (rect.bottom > 80 && getComputedStyle(sec).display !== 'none') {
-      return { el: sec, offsetTop: rect.top };
-    }
-  }
-  return { el: null, offsetTop: 0 };
 }
 
-function restoreAnchorAfterToggle(captured: { el: HTMLElement | null; offsetTop: number }): void {
-  if (!captured.el) return;
-  let target = captured.el;
-  if (getComputedStyle(target).display === 'none') {
-    const fallback = document.querySelector<HTMLElement>('[data-anchor-section="writing"]');
-    if (fallback && getComputedStyle(fallback).display !== 'none') {
-      target = fallback;
-    } else {
-      return;
+function syncHomeHeroVisibleImmediate(): void {
+  const hero = document.getElementById('hero');
+  if (!hero) return;
+  const navHeight = getNavHeight();
+  const rect = hero.getBoundingClientRect();
+  const visibleHeight = Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, navHeight);
+  const threshold = Math.max(2, rect.height * 0.02);
+  document.body.classList.toggle('is-home-hero-visible', visibleHeight > threshold);
+}
+
+function captureAnchorBeforeToggle(): CapturedAnchor | null {
+  if (window.scrollY < 48) {
+    return null;
+  }
+  const navHeight = getNavHeight();
+  const vh = window.innerHeight;
+  const focalY = navHeight + Math.min(180, (vh - navHeight) * 0.28);
+  let best: { el: HTMLElement; id: string; overlap: number; rect: DOMRect } | null = null;
+
+  for (const sec of document.querySelectorAll<HTMLElement>('[data-anchor-section]')) {
+    if (getComputedStyle(sec).display === 'none') continue;
+    const rect = sec.getBoundingClientRect();
+    const overlap = Math.min(rect.bottom, vh) - Math.max(rect.top, navHeight);
+    if (overlap > 0 && (!best || overlap > best.overlap)) {
+      best = {
+        el: sec,
+        id: sec.dataset.anchorSection || '',
+        overlap,
+        rect,
+      };
     }
   }
-  const newTop = target.getBoundingClientRect().top;
-  const delta = newTop - captured.offsetTop;
-  if (Math.abs(delta) > 2) {
-    window.scrollBy({ top: delta, behavior: 'auto' });
+
+  if (!best) return null;
+  const fraction =
+    best.rect.height > 0 ? Math.max(0, Math.min(1, (focalY - best.rect.top) / best.rect.height)) : 0;
+  return {
+    id: best.id,
+    el: best.el,
+    offsetTop: best.rect.top,
+    focalFraction: fraction,
+  };
+}
+
+function restoreAnchorAfterToggle(captured: CapturedAnchor | null): void {
+  if (!captured || !captured.el) return;
+  let target = captured.el;
+  if (getComputedStyle(target).display === 'none') {
+    const pairedName = PAIRED_ANCHOR[captured.id];
+    const paired = pairedName
+      ? document.querySelector<HTMLElement>(`[data-anchor-section="${pairedName}"]`)
+      : null;
+    if (paired && getComputedStyle(paired).display !== 'none') {
+      target = paired;
+    } else {
+      const fallback = document.querySelector<HTMLElement>('[data-anchor-section="writing"]');
+      if (fallback && getComputedStyle(fallback).display !== 'none') {
+        target = fallback;
+      } else {
+        return;
+      }
+    }
   }
+
+  const navHeight = getNavHeight();
+  const newRect = target.getBoundingClientRect();
+  let delta: number;
+  if (captured.offsetTop >= -48 || target === captured.el) {
+    delta = newRect.top - captured.offsetTop;
+  } else {
+    const focalY = navHeight + Math.min(180, (window.innerHeight - navHeight) * 0.28);
+    const minTop = navHeight - newRect.height + Math.min(200, window.innerHeight - navHeight);
+    const maxTop = navHeight;
+    const desiredTop = Math.max(
+      minTop,
+      Math.min(maxTop, focalY - captured.focalFraction * newRect.height),
+    );
+    delta = newRect.top - desiredTop;
+  }
+
+  if (Math.abs(delta) > 1) {
+    window.scrollBy({ top: delta, behavior: 'instant' as ScrollBehavior });
+  }
+}
+
+function warmFolioPlatesObserver(): void {
+  if (!('IntersectionObserver' in window)) return;
+  const targets = document.querySelectorAll<HTMLElement>(
+    '#writing, #interlude, #night-folio, #contact',
+  );
+  if (targets.length === 0) return;
+
+  const warm = () => {
+    document
+      .querySelectorAll<HTMLImageElement>(
+        '#interlude img[loading="lazy"], #night-folio img[loading="lazy"]',
+      )
+      .forEach((img) => {
+        img.loading = 'eager';
+        img.decoding = 'sync';
+      });
+  };
+
+  const obs = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        warm();
+        obs.disconnect();
+      }
+    },
+    { rootMargin: '600px 0px' },
+  );
+  targets.forEach((el) => obs.observe(el));
+}
+
+function isImageReady(img: HTMLImageElement | null): boolean {
+  return Boolean(img && img.complete && img.naturalWidth > 0);
+}
+
+function isNearViewportOrActive(el: HTMLElement | null, pairedId?: string): boolean {
+  if (el && getComputedStyle(el).display !== 'none') {
+    const rect = el.getBoundingClientRect();
+    return rect.bottom >= -400 && rect.top <= window.innerHeight + 400;
+  }
+  if (pairedId) {
+    const paired = document.querySelector<HTMLElement>(`[data-anchor-section="${pairedId}"]`);
+    if (paired && getComputedStyle(paired).display !== 'none') {
+      const rect = paired.getBoundingClientRect();
+      return rect.bottom >= -500 && rect.top <= window.innerHeight + 500;
+    }
+  }
+  return false;
+}
+
+function supportsMaskTransition(): boolean {
+  if (typeof CSS === 'undefined' || typeof CSS.supports !== 'function') return false;
+  return (
+    CSS.supports('mask-image', 'linear-gradient(#000, #000)') ||
+    CSS.supports('-webkit-mask-image', 'linear-gradient(#000, #000)')
+  );
+}
+
+function isResourcesReadyForTransition(nextTheme: ThemeMode, requireGrain: boolean): boolean {
+  if (document.readyState !== 'complete') return false;
+  if (document.fonts && document.fonts.status === 'loading') return false;
+  if (requireGrain && !(grainPreloadImg.complete && grainPreloadImg.naturalWidth > 0)) {
+    return false;
+  }
+
+  const heroEl = document.getElementById('hero');
+  if (isNearViewportOrActive(heroEl)) {
+    const heroImg = document.querySelector<HTMLImageElement>(
+      `#hero .art-${nextTheme}-only img`,
+    );
+    if (!isImageReady(heroImg)) return false;
+  }
+
+  const targetFolioSelector = nextTheme === 'night' ? '#night-folio' : '#interlude';
+  const pairedSourceId = nextTheme === 'night' ? 'interlude' : 'night-folio';
+  const targetFolioEl = document.querySelector<HTMLElement>(targetFolioSelector);
+  if (isNearViewportOrActive(targetFolioEl, pairedSourceId)) {
+    const folioImg = targetFolioEl?.querySelector<HTMLImageElement>('img') ?? null;
+    if (!isImageReady(folioImg)) return false;
+  }
+
+  for (const img of document.querySelectorAll<HTMLImageElement>('main img')) {
+    if (img.loading === 'lazy') continue;
+    const sec = img.closest<HTMLElement>('section, article, figure');
+    if (sec && getComputedStyle(sec).display === 'none') continue;
+    const rect = img.getBoundingClientRect();
+    if (rect.width > 0 && rect.bottom > 0 && rect.top < window.innerHeight) {
+      if (!isImageReady(img)) return false;
+    }
+  }
+
+  return true;
+}
+
+function monitorGrainFrameBudget(
+  transition: ViewTransitionHandle,
+  isCurrent: () => boolean,
+  onSevereJank: () => void,
+): void {
+  if (typeof performance === 'undefined') return;
+  let rafId = 0;
+  let last = 0;
+  let frameCount = 0;
+  let severeSlowFrames = 0;
+  let maxGap = 0;
+  let running = false;
+
+  const tick = (now: number) => {
+    if (!running || !isCurrent()) return;
+    if (last > 0) {
+      const dt = now - last;
+      frameCount++;
+      if (dt > maxGap) maxGap = dt;
+      if (dt > 55) severeSlowFrames++;
+    }
+    last = now;
+    rafId = requestAnimationFrame(tick);
+  };
+
+  transition.ready
+    .then(() => {
+      if (!isCurrent()) return;
+      running = true;
+      rafId = requestAnimationFrame(tick);
+    })
+    .catch(() => {});
+
+  transition.finished.finally(() => {
+    running = false;
+    if (rafId) cancelAnimationFrame(rafId);
+    if (frameCount > 0 && (severeSlowFrames >= 4 || (frameCount <= 6 && maxGap > 90))) {
+      onSevereJank();
+    }
+  });
 }
 
 function initThemeControls(): void {
-  const current = document.documentElement.dataset.theme || 'day';
-  syncThemeToggleState(current);
+  let intendedTheme: ThemeMode = document.documentElement.dataset.theme === 'night' ? 'night' : 'day';
+  let activeTransition: ViewTransitionHandle | null = null;
+  let transitionSeq = 0;
+  let noGrainMode = false;
+
+  const supportsViewTransition =
+    typeof (document as Document & { startViewTransition?: StartViewTransitionFn })
+      .startViewTransition === 'function';
+  const supportsViewTransitionTypes =
+    typeof window !== 'undefined' &&
+    'ViewTransition' in window &&
+    'types' in ((window as unknown as { ViewTransition?: { prototype: object } }).ViewTransition?.prototype ?? {});
+  const supportsCompositeGrain =
+    typeof CSS !== 'undefined' &&
+    typeof CSS.supports === 'function' &&
+    CSS.supports('mask-composite', 'intersect');
+
+  syncThemeToggleState(intendedTheme);
+  warmFolioPlatesObserver();
+
+  const applyThemeDom = (targetTheme: ThemeMode, anchor: CapturedAnchor | null) => {
+    document.documentElement.dataset.theme = targetTheme;
+    syncThemeToggleState(targetTheme);
+    restoreAnchorAfterToggle(anchor);
+    syncHomeHeroVisibleImmediate();
+  };
+
+  const applyInstantTheme = (targetTheme: ThemeMode, seq: number) => {
+    const anchor = captureAnchorBeforeToggle();
+    document.documentElement.classList.add('is-theme-switching');
+    delete document.documentElement.dataset.vtDir;
+    applyThemeDom(targetTheme, anchor);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (seq === transitionSeq) {
+          document.documentElement.classList.remove('is-theme-switching');
+        }
+      });
+    });
+  };
 
   document.querySelectorAll<HTMLButtonElement>('.js-theme-toggle').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const prev = document.documentElement.dataset.theme === 'night' ? 'night' : 'day';
-      const next = prev === 'night' ? 'day' : 'night';
-      const anchor = captureAnchorBeforeToggle();
-      document.documentElement.classList.add('is-theme-switching');
-      document.documentElement.dataset.theme = next;
-      try {
-        localStorage.setItem(THEME_STORAGE_KEY, next);
-      } catch {
-        // 存储不可用时仅在内存切换
-      }
+      const next: ThemeMode = intendedTheme === 'night' ? 'day' : 'night';
+      intendedTheme = next;
+      persistTheme(next);
       syncThemeToggleState(next);
-      requestAnimationFrame(() => {
-        restoreAnchorAfterToggle(anchor);
-        requestAnimationFrame(() => {
-          document.documentElement.classList.remove('is-theme-switching');
-        });
+
+      if (activeTransition) {
+        try {
+          activeTransition.skipTransition();
+        } catch {
+          // ignore
+        }
+        activeTransition = null;
+      }
+
+      const mySeq = ++transitionSeq;
+      const currentDomTheme: ThemeMode =
+        document.documentElement.dataset.theme === 'night' ? 'night' : 'day';
+      if (currentDomTheme === next) {
+        delete document.documentElement.dataset.vtDir;
+        document.documentElement.classList.remove('is-theme-switching');
+        return;
+      }
+
+      const reducedMotion = Boolean(
+        window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      );
+      const useGrain = supportsCompositeGrain && !noGrainMode;
+
+      if (
+        reducedMotion ||
+        !supportsViewTransition ||
+        !supportsMaskTransition() ||
+        !isResourcesReadyForTransition(next, useGrain)
+      ) {
+        applyInstantTheme(next, mySeq);
+        return;
+      }
+
+      const anchor = captureAnchorBeforeToggle();
+      const startVT = (document as Document & { startViewTransition: StartViewTransitionFn })
+        .startViewTransition.bind(document);
+
+      document.documentElement.classList.add('is-theme-switching');
+      document.documentElement.classList.toggle('vt-no-grain', noGrainMode);
+      const dirType = next === 'night' ? 'theme-to-night' : 'theme-to-day';
+      if (!supportsViewTransitionTypes) {
+        document.documentElement.dataset.vtDir = next === 'night' ? 'to-night' : 'to-day';
+      } else {
+        delete document.documentElement.dataset.vtDir;
+      }
+
+      const updateDom = () => {
+        if (mySeq !== transitionSeq) {
+          document.documentElement.dataset.theme = intendedTheme;
+          syncThemeToggleState(intendedTheme);
+          return;
+        }
+        applyThemeDom(next, anchor);
+      };
+
+      let vt: ViewTransitionHandle;
+      try {
+        vt = supportsViewTransitionTypes
+          ? startVT({ update: updateDom, types: [dirType] })
+          : startVT(updateDom);
+      } catch {
+        applyInstantTheme(next, mySeq);
+        return;
+      }
+
+      activeTransition = vt;
+      if (useGrain) {
+        monitorGrainFrameBudget(
+          vt,
+          () => mySeq === transitionSeq && activeTransition === vt,
+          () => {
+            noGrainMode = true;
+            document.documentElement.classList.add('vt-no-grain');
+          },
+        );
+      }
+
+      vt.finished.finally(() => {
+        if (mySeq !== transitionSeq) return;
+        activeTransition = null;
+        delete document.documentElement.dataset.vtDir;
+        document.documentElement.classList.remove('is-theme-switching');
       });
     });
   });
@@ -86,11 +428,38 @@ function initThemeControls(): void {
         saved = null;
       }
       if (saved === 'day' || saved === 'night') return;
-      const next = ev.matches ? 'night' : 'day';
-      document.documentElement.dataset.theme = next;
-      syncThemeToggleState(next);
+      const next: ThemeMode = ev.matches ? 'night' : 'day';
+      if (activeTransition) {
+        try {
+          activeTransition.skipTransition();
+        } catch {
+          // ignore
+        }
+        activeTransition = null;
+      }
+      intendedTheme = next;
+      const mySeq = ++transitionSeq;
+      applyInstantTheme(next, mySeq);
     });
   }
+
+  window.addEventListener('storage', (ev) => {
+    if (ev.key !== THEME_STORAGE_KEY) return;
+    if (ev.newValue !== 'day' && ev.newValue !== 'night') return;
+    const next: ThemeMode = ev.newValue;
+    if (next === intendedTheme) return;
+    if (activeTransition) {
+      try {
+        activeTransition.skipTransition();
+      } catch {
+        // ignore
+      }
+      activeTransition = null;
+    }
+    intendedTheme = next;
+    const mySeq = ++transitionSeq;
+    applyInstantTheme(next, mySeq);
+  });
 }
 
 function initHomeHeroHeaderObserver(): void {
