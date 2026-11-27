@@ -31,9 +31,94 @@ const PAIRED_ANCHOR: Record<string, string> = {
   'night-folio': 'interlude',
 };
 
+const decodedSrcMap = new WeakMap<HTMLImageElement, string>();
+const decodingSrcMap = new WeakMap<HTMLImageElement, string>();
+
+function getEffectiveImageSrc(img: HTMLImageElement): string {
+  return img.currentSrc || img.getAttribute('src') || img.src || '';
+}
+
+function trackImageDecode(img: HTMLImageElement | null): void {
+  if (!img) return;
+  const src = getEffectiveImageSrc(img);
+  if (!src) return;
+
+  if (decodedSrcMap.get(img) === src && img.complete && img.naturalWidth > 0) {
+    return;
+  }
+
+  const startDecode = () => {
+    const activeSrc = getEffectiveImageSrc(img);
+    if (!activeSrc || !img.complete || img.naturalWidth === 0) return;
+    if (decodedSrcMap.get(img) === activeSrc || decodingSrcMap.get(img) === activeSrc) return;
+
+    decodingSrcMap.set(img, activeSrc);
+    if (typeof img.decode !== 'function') {
+      decodingSrcMap.delete(img);
+      decodedSrcMap.set(img, activeSrc);
+      return;
+    }
+
+    img
+      .decode()
+      .then(() => {
+        if (decodingSrcMap.get(img) === activeSrc) {
+          decodingSrcMap.delete(img);
+        }
+        if (getEffectiveImageSrc(img) === activeSrc && img.complete && img.naturalWidth > 0) {
+          decodedSrcMap.set(img, activeSrc);
+        }
+      })
+      .catch(() => {
+        if (decodingSrcMap.get(img) === activeSrc) {
+          decodingSrcMap.delete(img);
+        }
+      });
+  };
+
+  if (img.complete) {
+    if (img.naturalWidth > 0) {
+      startDecode();
+    }
+    return;
+  }
+
+  if (decodingSrcMap.get(img) === `pending:${src}`) return;
+  decodingSrcMap.set(img, `pending:${src}`);
+  img.addEventListener(
+    'load',
+    () => {
+      if (decodingSrcMap.get(img) === `pending:${src}`) {
+        decodingSrcMap.delete(img);
+      }
+      startDecode();
+    },
+    { once: true },
+  );
+  img.addEventListener(
+    'error',
+    () => {
+      if (decodingSrcMap.get(img) === `pending:${src}`) {
+        decodingSrcMap.delete(img);
+      }
+    },
+    { once: true },
+  );
+}
+
+function isImageDecodedReady(img: HTMLImageElement | null): boolean {
+  if (!img || !img.complete || img.naturalWidth <= 0) return false;
+  const activeSrc = getEffectiveImageSrc(img);
+  if (!activeSrc) return false;
+  if (decodedSrcMap.get(img) === activeSrc) return true;
+  trackImageDecode(img);
+  return false;
+}
+
 const grainPreloadImg = new Image();
 grainPreloadImg.decoding = 'async';
 grainPreloadImg.src = GRAIN_MASK_URL;
+trackImageDecode(grainPreloadImg);
 
 function getNavHeight(): number {
   const header = document.querySelector<HTMLElement>('.site-header');
@@ -63,14 +148,21 @@ function persistTheme(theme: ThemeMode): void {
   }
 }
 
+function isHomeHeroHeaderActive(hero: HTMLElement): boolean {
+  const navHeight = getNavHeight();
+  const rect = hero.getBoundingClientRect();
+  if (rect.height <= 0) return false;
+  const visibleHeight = Math.max(
+    0,
+    Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, navHeight),
+  );
+  return visibleHeight / rect.height >= 0.02;
+}
+
 function syncHomeHeroVisibleImmediate(): void {
   const hero = document.getElementById('hero');
   if (!hero) return;
-  const navHeight = getNavHeight();
-  const rect = hero.getBoundingClientRect();
-  const visibleHeight = Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, navHeight);
-  const threshold = Math.max(2, rect.height * 0.02);
-  document.body.classList.toggle('is-home-hero-visible', visibleHeight > threshold);
+  document.body.classList.toggle('is-home-hero-visible', isHomeHeroHeaderActive(hero));
 }
 
 function captureAnchorBeforeToggle(): CapturedAnchor | null {
@@ -148,38 +240,80 @@ function restoreAnchorAfterToggle(captured: CapturedAnchor | null): void {
   }
 }
 
-function warmFolioPlatesObserver(): void {
+function initCriticalImageDecodeTracking(): void {
+  document.querySelectorAll<HTMLImageElement>('#hero img').forEach((img) => {
+    trackImageDecode(img);
+  });
+
+  const mainImgs = Array.from(document.querySelectorAll<HTMLImageElement>('main img'));
+  for (const img of mainImgs) {
+    const rect = img.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0 && rect.bottom >= -200 && rect.top <= window.innerHeight + 200) {
+      trackImageDecode(img);
+    }
+  }
+
+  if ('IntersectionObserver' in window && mainImgs.length > 0) {
+    const imgObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const img = entry.target as HTMLImageElement;
+            trackImageDecode(img);
+            if (isImageDecodedReady(img)) {
+              imgObserver.unobserve(img);
+            }
+          }
+        }
+      },
+      { rootMargin: '400px 0px' },
+    );
+    for (const img of mainImgs) {
+      imgObserver.observe(img);
+    }
+  }
+
+  window.addEventListener(
+    'resize',
+    () => {
+      document.querySelectorAll<HTMLImageElement>('#hero img, main img').forEach((img) => {
+        const rect = img.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0 && rect.bottom >= -200 && rect.top <= window.innerHeight + 200) {
+          trackImageDecode(img);
+        }
+      });
+    },
+    { passive: true },
+  );
+
   if (!('IntersectionObserver' in window)) return;
-  const targets = document.querySelectorAll<HTMLElement>(
+  const folioZones = document.querySelectorAll<HTMLElement>(
     '#writing, #interlude, #night-folio, #contact',
   );
-  if (targets.length === 0) return;
+  if (folioZones.length === 0) return;
 
-  const warm = () => {
+  const warmFolio = () => {
     document
-      .querySelectorAll<HTMLImageElement>(
-        '#interlude img[loading="lazy"], #night-folio img[loading="lazy"]',
-      )
+      .querySelectorAll<HTMLImageElement>('#interlude img, #night-folio img')
       .forEach((img) => {
-        img.loading = 'eager';
+        if (img.loading === 'lazy') {
+          img.loading = 'eager';
+        }
         img.decoding = 'sync';
+        trackImageDecode(img);
       });
   };
 
-  const obs = new IntersectionObserver(
+  const folioObs = new IntersectionObserver(
     (entries) => {
       if (entries.some((entry) => entry.isIntersecting)) {
-        warm();
-        obs.disconnect();
+        warmFolio();
+        folioObs.disconnect();
       }
     },
     { rootMargin: '600px 0px' },
   );
-  targets.forEach((el) => obs.observe(el));
-}
-
-function isImageReady(img: HTMLImageElement | null): boolean {
-  return Boolean(img && img.complete && img.naturalWidth > 0);
+  folioZones.forEach((el) => folioObs.observe(el));
 }
 
 function isNearViewportOrActive(el: HTMLElement | null, pairedId?: string): boolean {
@@ -205,19 +339,26 @@ function supportsMaskTransition(): boolean {
   );
 }
 
-function isResourcesReadyForTransition(nextTheme: ThemeMode, requireGrain: boolean): boolean {
+function isResourcesReadyForTransition(
+  currentTheme: ThemeMode,
+  nextTheme: ThemeMode,
+  requireGrain: boolean,
+): boolean {
   if (document.readyState !== 'complete') return false;
   if (document.fonts && document.fonts.status === 'loading') return false;
-  if (requireGrain && !(grainPreloadImg.complete && grainPreloadImg.naturalWidth > 0)) {
+  if (requireGrain && !isImageDecodedReady(grainPreloadImg)) {
     return false;
   }
 
   const heroEl = document.getElementById('hero');
   if (isNearViewportOrActive(heroEl)) {
-    const heroImg = document.querySelector<HTMLImageElement>(
+    const currentHeroImg = document.querySelector<HTMLImageElement>(
+      `#hero .art-${currentTheme}-only img`,
+    );
+    const nextHeroImg = document.querySelector<HTMLImageElement>(
       `#hero .art-${nextTheme}-only img`,
     );
-    if (!isImageReady(heroImg)) return false;
+    if (!isImageDecodedReady(currentHeroImg) || !isImageDecodedReady(nextHeroImg)) return false;
   }
 
   const targetFolioSelector = nextTheme === 'night' ? '#night-folio' : '#interlude';
@@ -225,37 +366,59 @@ function isResourcesReadyForTransition(nextTheme: ThemeMode, requireGrain: boole
   const targetFolioEl = document.querySelector<HTMLElement>(targetFolioSelector);
   if (isNearViewportOrActive(targetFolioEl, pairedSourceId)) {
     const folioImg = targetFolioEl?.querySelector<HTMLImageElement>('img') ?? null;
-    if (!isImageReady(folioImg)) return false;
+    if (!isImageDecodedReady(folioImg)) return false;
   }
 
+  // 检查当前可见视口内所有图片（含懒加载卡片封面与插图）是否已解码就绪，点击后不额外阻塞等待
+  const vh = window.innerHeight;
   for (const img of document.querySelectorAll<HTMLImageElement>('main img')) {
-    if (img.loading === 'lazy') continue;
-    const sec = img.closest<HTMLElement>('section, article, figure');
-    if (sec && getComputedStyle(sec).display === 'none') continue;
     const rect = img.getBoundingClientRect();
-    if (rect.width > 0 && rect.bottom > 0 && rect.top < window.innerHeight) {
-      if (!isImageReady(img)) return false;
+    if (rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < vh) {
+      if (!isImageDecodedReady(img)) return false;
     }
   }
 
   return true;
 }
 
-function monitorGrainFrameBudget(
+interface GrainBudgetController {
+  markAborted: () => void;
+  evaluateIfValid: () => boolean;
+  stop: () => void;
+}
+
+function createGrainFrameBudgetController(
   transition: ViewTransitionHandle,
   isCurrent: () => boolean,
-  onSevereJank: () => void,
-): void {
-  if (typeof performance === 'undefined') return;
+): GrainBudgetController {
   let rafId = 0;
   let last = 0;
   let frameCount = 0;
   let severeSlowFrames = 0;
   let maxGap = 0;
   let running = false;
+  let aborted = false;
+  let backgrounded = document.hidden;
+
+  const onVisibility = () => {
+    if (document.hidden) backgrounded = true;
+  };
+  document.addEventListener('visibilitychange', onVisibility, { passive: true });
+
+  const stop = () => {
+    running = false;
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    document.removeEventListener('visibilitychange', onVisibility);
+  };
 
   const tick = (now: number) => {
-    if (!running || !isCurrent()) return;
+    if (!running || aborted || !isCurrent()) {
+      stop();
+      return;
+    }
     if (last > 0) {
       const dt = now - last;
       frameCount++;
@@ -268,24 +431,36 @@ function monitorGrainFrameBudget(
 
   transition.ready
     .then(() => {
-      if (!isCurrent()) return;
+      if (aborted || !isCurrent()) {
+        stop();
+        return;
+      }
       running = true;
       rafId = requestAnimationFrame(tick);
     })
-    .catch(() => {});
+    .catch(() => {
+      aborted = true;
+      stop();
+    });
 
-  transition.finished.finally(() => {
-    running = false;
-    if (rafId) cancelAnimationFrame(rafId);
-    if (frameCount > 0 && (severeSlowFrames >= 4 || (frameCount <= 6 && maxGap > 90))) {
-      onSevereJank();
-    }
-  });
+  return {
+    markAborted: () => {
+      aborted = true;
+      stop();
+    },
+    evaluateIfValid: () => {
+      stop();
+      if (aborted || backgrounded || !isCurrent()) return false;
+      return frameCount > 0 && (severeSlowFrames >= 4 || (frameCount <= 6 && maxGap > 90));
+    },
+    stop,
+  };
 }
 
 function initThemeControls(): void {
   let intendedTheme: ThemeMode = document.documentElement.dataset.theme === 'night' ? 'night' : 'day';
   let activeTransition: ViewTransitionHandle | null = null;
+  let activeAbortTransition: (() => void) | null = null;
   let transitionSeq = 0;
   let noGrainMode = false;
 
@@ -302,20 +477,44 @@ function initThemeControls(): void {
     CSS.supports('mask-composite', 'intersect');
 
   syncThemeToggleState(intendedTheme);
-  warmFolioPlatesObserver();
+  initCriticalImageDecodeTracking();
 
-  const applyThemeDom = (targetTheme: ThemeMode, anchor: CapturedAnchor | null) => {
+  const abortInFlightTransition = () => {
+    if (activeAbortTransition) {
+      activeAbortTransition();
+      activeAbortTransition = null;
+    }
+    if (activeTransition) {
+      const prev = activeTransition;
+      activeTransition = null;
+      try {
+        prev.skipTransition();
+      } catch {
+        // 忽略已销毁或中断的转场异常
+      }
+    }
+  };
+
+  const commitThemeState = (
+    targetTheme: ThemeMode,
+    anchor: CapturedAnchor | null,
+    seq: number,
+  ): boolean => {
+    if (seq !== transitionSeq) return false;
     document.documentElement.dataset.theme = targetTheme;
+    persistTheme(targetTheme);
     syncThemeToggleState(targetTheme);
     restoreAnchorAfterToggle(anchor);
     syncHomeHeroVisibleImmediate();
+    return true;
   };
 
   const applyInstantTheme = (targetTheme: ThemeMode, seq: number) => {
+    if (seq !== transitionSeq) return;
     const anchor = captureAnchorBeforeToggle();
     document.documentElement.classList.add('is-theme-switching');
     delete document.documentElement.dataset.vtDir;
-    applyThemeDom(targetTheme, anchor);
+    commitThemeState(targetTheme, anchor, seq);
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         if (seq === transitionSeq) {
@@ -329,22 +528,14 @@ function initThemeControls(): void {
     btn.addEventListener('click', () => {
       const next: ThemeMode = intendedTheme === 'night' ? 'day' : 'night';
       intendedTheme = next;
-      persistTheme(next);
-      syncThemeToggleState(next);
 
-      if (activeTransition) {
-        try {
-          activeTransition.skipTransition();
-        } catch {
-          // ignore
-        }
-        activeTransition = null;
-      }
-
+      abortInFlightTransition();
       const mySeq = ++transitionSeq;
+
       const currentDomTheme: ThemeMode =
         document.documentElement.dataset.theme === 'night' ? 'night' : 'day';
       if (currentDomTheme === next) {
+        commitThemeState(next, null, mySeq);
         delete document.documentElement.dataset.vtDir;
         document.documentElement.classList.remove('is-theme-switching');
         return;
@@ -359,7 +550,7 @@ function initThemeControls(): void {
         reducedMotion ||
         !supportsViewTransition ||
         !supportsMaskTransition() ||
-        !isResourcesReadyForTransition(next, useGrain)
+        !isResourcesReadyForTransition(currentDomTheme, next, useGrain)
       ) {
         applyInstantTheme(next, mySeq);
         return;
@@ -369,6 +560,7 @@ function initThemeControls(): void {
       const startVT = (document as Document & { startViewTransition: StartViewTransitionFn })
         .startViewTransition.bind(document);
 
+      // 仅在开启新转场前快照当前性能降级偏好，绝不在进行中转场内中途改写
       document.documentElement.classList.add('is-theme-switching');
       document.documentElement.classList.toggle('vt-no-grain', noGrainMode);
       const dirType = next === 'night' ? 'theme-to-night' : 'theme-to-day';
@@ -378,13 +570,10 @@ function initThemeControls(): void {
         delete document.documentElement.dataset.vtDir;
       }
 
+      let committedByThisVt = false;
       const updateDom = () => {
-        if (mySeq !== transitionSeq) {
-          document.documentElement.dataset.theme = intendedTheme;
-          syncThemeToggleState(intendedTheme);
-          return;
-        }
-        applyThemeDom(next, anchor);
+        if (mySeq !== transitionSeq) return;
+        committedByThisVt = commitThemeState(next, anchor, mySeq);
       };
 
       let vt: ViewTransitionHandle;
@@ -398,23 +587,57 @@ function initThemeControls(): void {
       }
 
       activeTransition = vt;
-      if (useGrain) {
-        monitorGrainFrameBudget(
-          vt,
-          () => mySeq === transitionSeq && activeTransition === vt,
-          () => {
-            noGrainMode = true;
-            document.documentElement.classList.add('vt-no-grain');
-          },
-        );
-      }
+      const budget = useGrain
+        ? createGrainFrameBudgetController(
+            vt,
+            () => mySeq === transitionSeq && activeTransition === vt,
+          )
+        : null;
 
-      vt.finished.finally(() => {
+      let settled = false;
+      activeAbortTransition = () => {
+        budget?.markAborted();
+      };
+
+      const finalizeTransition = (completedCleanly: boolean) => {
+        if (settled) return;
+        settled = true;
+
+        if (completedCleanly && mySeq === transitionSeq && budget?.evaluateIfValid()) {
+          // 仅记录供下次转场使用的降级标志，不改变任何活跃转场 DOM 类名
+          noGrainMode = true;
+        } else {
+          budget?.stop();
+        }
+
         if (mySeq !== transitionSeq) return;
-        activeTransition = null;
+        if (!committedByThisVt && document.documentElement.dataset.theme !== next) {
+          commitThemeState(next, anchor, mySeq);
+        }
+        if (activeTransition === vt) {
+          activeTransition = null;
+          activeAbortTransition = null;
+        }
         delete document.documentElement.dataset.vtDir;
         document.documentElement.classList.remove('is-theme-switching');
+      };
+
+      vt.updateCallbackDone.catch(() => {
+        if (mySeq !== transitionSeq) return;
+        if (!committedByThisVt && document.documentElement.dataset.theme !== next) {
+          commitThemeState(next, anchor, mySeq);
+          committedByThisVt = true;
+        }
       });
+
+      if (!budget) {
+        vt.ready.catch(() => {});
+      }
+
+      vt.finished.then(
+        () => finalizeTransition(true),
+        () => finalizeTransition(false),
+      );
     });
   });
 
@@ -429,17 +652,23 @@ function initThemeControls(): void {
       }
       if (saved === 'day' || saved === 'night') return;
       const next: ThemeMode = ev.matches ? 'night' : 'day';
-      if (activeTransition) {
-        try {
-          activeTransition.skipTransition();
-        } catch {
-          // ignore
-        }
-        activeTransition = null;
-      }
+      abortInFlightTransition();
       intendedTheme = next;
       const mySeq = ++transitionSeq;
-      applyInstantTheme(next, mySeq);
+      const anchor = captureAnchorBeforeToggle();
+      document.documentElement.classList.add('is-theme-switching');
+      delete document.documentElement.dataset.vtDir;
+      document.documentElement.dataset.theme = next;
+      syncThemeToggleState(next);
+      restoreAnchorAfterToggle(anchor);
+      syncHomeHeroVisibleImmediate();
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (mySeq === transitionSeq) {
+            document.documentElement.classList.remove('is-theme-switching');
+          }
+        });
+      });
     });
   }
 
@@ -448,14 +677,7 @@ function initThemeControls(): void {
     if (ev.newValue !== 'day' && ev.newValue !== 'night') return;
     const next: ThemeMode = ev.newValue;
     if (next === intendedTheme) return;
-    if (activeTransition) {
-      try {
-        activeTransition.skipTransition();
-      } catch {
-        // ignore
-      }
-      activeTransition = null;
-    }
+    abortInFlightTransition();
     intendedTheme = next;
     const mySeq = ++transitionSeq;
     applyInstantTheme(next, mySeq);
@@ -464,19 +686,41 @@ function initThemeControls(): void {
 
 function initHomeHeroHeaderObserver(): void {
   const hero = document.getElementById('hero');
-  if (!hero || !('IntersectionObserver' in window)) return;
+  if (!hero) return;
 
-  const observer = new IntersectionObserver(
-    (entries) => {
-      const entry = entries[0];
-      document.body.classList.toggle('is-home-hero-visible', entry.isIntersecting);
+  syncHomeHeroVisibleImmediate();
+  if (!('IntersectionObserver' in window)) return;
+
+  let observer: IntersectionObserver | null = null;
+  let observedNavMargin = -1;
+
+  const rebuildObserver = () => {
+    const marginPx = Math.round(getNavHeight());
+    if (observer && observedNavMargin === marginPx) return;
+    observer?.disconnect();
+    observedNavMargin = marginPx;
+    observer = new IntersectionObserver(
+      () => {
+        if (document.documentElement.classList.contains('is-theme-switching')) return;
+        document.body.classList.toggle('is-home-hero-visible', isHomeHeroHeaderActive(hero));
+      },
+      {
+        rootMargin: `-${marginPx}px 0px 0px 0px`,
+        threshold: [0, 0.02, 0.04],
+      },
+    );
+    observer.observe(hero);
+  };
+
+  rebuildObserver();
+  window.addEventListener(
+    'resize',
+    () => {
+      rebuildObserver();
+      syncHomeHeroVisibleImmediate();
     },
-    {
-      rootMargin: '-72px 0px 0px 0px',
-      threshold: 0.02,
-    },
+    { passive: true },
   );
-  observer.observe(hero);
 }
 
 function initWritingDropdown(): void {

@@ -663,6 +663,16 @@ test.describe('全局日夜水平印版替换转场规范验收', () => {
         const img = document.querySelector('#night-folio img');
         return Boolean(img && img.complete && img.naturalWidth > 0);
       });
+      await page.locator('#night-folio img').evaluate(async (img) => {
+        if (typeof img.decode === 'function') {
+          try {
+            await img.decode();
+          } catch {
+            // ignore
+          }
+        }
+        await new Promise((r) => setTimeout(r, 20));
+      });
       const interludeTopBefore = await page
         .locator('#interlude')
         .evaluate((el) => el.getBoundingClientRect().top);
@@ -868,5 +878,200 @@ test.describe('全局日夜水平印版替换转场规范验收', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'subcutis');
     await expect(page.locator('.js-theme-toggle')).toHaveCount(0);
     expect(await page.evaluate(() => window.__vtCount)).toBe(0);
+  });
+
+  test('过期转场隔离、Promise 异常清理、视口关键图解码门控及 Hero 临界无二次跳变', async ({
+    page,
+    context,
+  }) => {
+    const pageErrors = [];
+    const unhandledRejections = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.addInitScript(() => {
+      window.__vtRejections = [];
+      window.addEventListener('unhandledrejection', (ev) => {
+        window.__vtRejections.push(String(ev.reason));
+      });
+    });
+
+    // 1. 过期 ViewTransition update 回调（晚到执行或被连续点击抢占后）不得修改 DOM、主题、滚动锚点
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    await page.evaluate(() => {
+      localStorage.removeItem('bandiera-theme');
+      window.scrollTo(0, 620);
+    });
+    await page.waitForTimeout(80);
+
+    await page.evaluate(() => {
+      window.__delayedUpdates = [];
+      const capturedFns = [];
+      window.__capturedUpdateFns = capturedFns;
+      const orig = Document.prototype.startViewTransition;
+      Document.prototype.startViewTransition = function (arg) {
+        const updateFn = typeof arg === 'function' ? arg : arg.update;
+        const rejectErr = new DOMException('Aborted for stale callback check', 'AbortError');
+        const vt = {
+          updateCallbackDone: Promise.reject(rejectErr),
+          ready: Promise.reject(rejectErr),
+          finished: Promise.reject(rejectErr),
+          skipTransition() {},
+        };
+        capturedFns.push(updateFn);
+        // 延迟 40ms 后依然强行触发过期回调，检验其不得回写任何状态
+        setTimeout(() => {
+          try {
+            updateFn();
+            window.__delayedUpdates.push('ran');
+          } catch (e) {
+            window.__delayedUpdates.push(String(e));
+          }
+        }, 40);
+        return vt;
+      };
+      window.__origStartVT = orig;
+    });
+
+    const scrollBeforeStale = await page.evaluate(() => window.scrollY);
+    // 连续同步两次点击：第 1 次排队 -> 第 2 次意图重回 day，并让第 1 次的过期回调 40ms 后执行
+    await page.evaluate(() => {
+      const btn = document.getElementById('theme-toggle-desktop');
+      btn?.click();
+      btn?.click();
+    });
+    await page.waitForTimeout(120);
+
+    const afterStaleCallback = await page.evaluate(() => ({
+      theme: document.documentElement.dataset.theme,
+      ls: localStorage.getItem('bandiera-theme'),
+      pressed: document.getElementById('theme-toggle-desktop')?.getAttribute('aria-pressed'),
+      switching: document.documentElement.classList.contains('is-theme-switching'),
+      vtDir: document.documentElement.dataset.vtDir || null,
+      scrollY: window.scrollY,
+      delayedUpdates: window.__delayedUpdates,
+      unhandled: window.__vtRejections,
+    }));
+    expect(afterStaleCallback.theme).toBe('day');
+    expect(afterStaleCallback.ls).toBe('day');
+    expect(afterStaleCallback.pressed).toBe('false');
+    expect(afterStaleCallback.switching).toBe(false);
+    expect(afterStaleCallback.vtDir).toBeNull();
+    expect(afterStaleCallback.scrollY).toBe(scrollBeforeStale);
+    expect(afterStaleCallback.delayedUpdates).toEqual(['ran']);
+    expect(afterStaleCallback.unhandled).toEqual([]);
+
+    // 2. 当前视口内存在未完成/失败的关键图片（含懒加载封面）时，不阻塞点击并立即降级即时切换
+    await page.evaluate(() => localStorage.removeItem('bandiera-theme'));
+    const blogBrokenCoverPage = await context.newPage();
+    await blogBrokenCoverPage.setViewportSize({ width: 1280, height: 800 });
+    await blogBrokenCoverPage.emulateMedia({ colorScheme: 'light' });
+    await blogBrokenCoverPage.route('**/assets/writing/*', (route) => route.abort());
+    await blogBrokenCoverPage.addInitScript(() => {
+      window.__vtCount = 0;
+      const orig = Document.prototype.startViewTransition;
+      if (typeof orig === 'function') {
+        Document.prototype.startViewTransition = function (arg) {
+          window.__vtCount++;
+          return orig.call(this, arg);
+        };
+      }
+    });
+    await blogBrokenCoverPage.goto('/blog');
+    await blogBrokenCoverPage.waitForLoadState('networkidle');
+    const coverInViewport = await blogBrokenCoverPage.evaluate(() => {
+      const img = document.querySelector('main img');
+      const r = img?.getBoundingClientRect();
+      return Boolean(r && r.width > 0 && r.height > 0 && r.top < window.innerHeight);
+    });
+    expect(coverInViewport).toBe(true);
+    await blogBrokenCoverPage.locator('#theme-toggle-desktop').click();
+    await expect(blogBrokenCoverPage.locator('html')).toHaveAttribute('data-theme', 'night');
+    expect(await blogBrokenCoverPage.evaluate(() => window.__vtCount)).toBe(0);
+    await blogBrokenCoverPage.close();
+
+    // 3. 中断旧转场期间不污染新转场的颗粒降级标志，也不产生未捕获 Promise 异常
+    const rapidCleanPage = await context.newPage();
+    await rapidCleanPage.setViewportSize({ width: 1280, height: 800 });
+    await rapidCleanPage.addInitScript(() => {
+      window.__unhandled = [];
+      window.addEventListener('unhandledrejection', (e) => window.__unhandled.push(String(e.reason)));
+    });
+    await rapidCleanPage.evaluate(() => localStorage.removeItem('bandiera-theme')).catch(() => {});
+    await rapidCleanPage.goto('/');
+    await rapidCleanPage.waitForLoadState('networkidle');
+    await rapidCleanPage.evaluate(() => localStorage.removeItem('bandiera-theme'));
+    await rapidCleanPage.reload();
+    await rapidCleanPage.waitForLoadState('networkidle');
+
+    // 点击 1 后仅隔 16ms 即中断发起点击 2 -> 新转场完成期间与完成后均不得因被中断的 vt1 误触发 vt-no-grain
+    await rapidCleanPage.locator('#theme-toggle-desktop').click();
+    await rapidCleanPage.waitForTimeout(16);
+    await rapidCleanPage.locator('#theme-toggle-desktop').click();
+    await rapidCleanPage.waitForTimeout(600);
+    const rapidCheck = await rapidCleanPage.evaluate(() => ({
+      theme: document.documentElement.dataset.theme,
+      noGrain: document.documentElement.classList.contains('vt-no-grain'),
+      switching: document.documentElement.classList.contains('is-theme-switching'),
+      unhandled: window.__unhandled,
+    }));
+    expect(rapidCheck).toEqual({
+      theme: 'day',
+      noGrain: false,
+      switching: false,
+      unhandled: [],
+    });
+    await rapidCleanPage.close();
+
+    // 4. Hero 导航栏临界阈值（桌面 & 移动端）切换主题后不发生二次颜色跳变
+    for (const vp of [
+      { width: 1280, height: 800, toggleSel: '#theme-toggle-desktop' },
+      { width: 375, height: 812, toggleSel: '#theme-toggle-mobile' },
+    ]) {
+      for (const fractionInside of [0.04, 0.005]) {
+        await page.evaluate(() => localStorage.removeItem('bandiera-theme'));
+        const heroEdgePage = await context.newPage();
+        await heroEdgePage.setViewportSize({ width: vp.width, height: vp.height });
+        await heroEdgePage.emulateMedia({ colorScheme: 'dark' });
+        await heroEdgePage.goto('/');
+        await heroEdgePage.waitForLoadState('networkidle');
+
+        await expect(heroEdgePage.locator('html')).toHaveAttribute('data-theme', 'night');
+        await heroEdgePage.evaluate((frac) => {
+          const hero = document.getElementById('hero');
+          const header = document.querySelector('.site-header');
+          const navH = header ? header.getBoundingClientRect().height : 72;
+          const hRect = hero.getBoundingClientRect();
+          const heroTopDoc = hRect.top + window.scrollY;
+          const targetScroll = heroTopDoc + hRect.height - navH - hRect.height * frac;
+          window.scrollTo({ top: Math.max(0, targetScroll), behavior: 'instant' });
+        }, fractionInside);
+        await heroEdgePage.waitForTimeout(150);
+
+        await heroEdgePage.locator(vp.toggleSel).click();
+        await expect(heroEdgePage.locator('html')).toHaveAttribute('data-theme', 'day');
+        await heroEdgePage.waitForFunction(
+          () => !document.documentElement.classList.contains('is-theme-switching'),
+        );
+
+        const rightAfter = await heroEdgePage.evaluate(() => ({
+          cls: document.body.classList.contains('is-home-hero-visible'),
+          bg: getComputedStyle(document.querySelector('.site-header')).backgroundColor,
+        }));
+
+        await heroEdgePage.waitForTimeout(260);
+        const afterObserverTick = await heroEdgePage.evaluate(() => ({
+          cls: document.body.classList.contains('is-home-hero-visible'),
+          bg: getComputedStyle(document.querySelector('.site-header')).backgroundColor,
+        }));
+
+        expect(afterObserverTick, `${vp.width}px fraction=${fractionInside}`).toEqual(rightAfter);
+        await heroEdgePage.close();
+      }
+    }
+
+    expect(pageErrors).toEqual([]);
+    expect(unhandledRejections).toEqual([]);
   });
 });
