@@ -1034,10 +1034,207 @@ export async function renderRedonInfinityProofs({
 }
 
 /**
+ * O(W*H) integral-image box mean filter for exact micro-radius grain & sclera mask smoothing.
+ */
+function integralBlurGray(buf, width, height, radius) {
+  const integ = new Float64Array((width + 1) * (height + 1));
+  for (let y = 1; y <= height; y++) {
+    let rowSum = 0;
+    const sRow = (y - 1) * width;
+    const iRow = y * (width + 1);
+    const pRow = (y - 1) * (width + 1);
+    for (let x = 1; x <= width; x++) {
+      rowSum += buf[sRow + x - 1];
+      integ[iRow + x] = integ[pRow + x] + rowSum;
+    }
+  }
+  const dst = new Float32Array(width * height);
+  for (let y = 0; y < height; y++) {
+    const y0 = Math.max(0, y - radius);
+    const y1 = Math.min(height - 1, y + radius) + 1;
+    const dRow = y * width;
+    for (let x = 0; x < width; x++) {
+      const x0 = Math.max(0, x - radius);
+      const x1 = Math.min(width - 1, x + radius) + 1;
+      dst[dRow + x] =
+        (integ[y1 * (width + 1) + x1] -
+          integ[y0 * (width + 1) + x1] -
+          integ[y1 * (width + 1) + x0] +
+          integ[y0 * (width + 1) + x0]) /
+        ((x1 - x0) * (y1 - y0));
+    }
+  }
+  return dst;
+}
+
+/**
+ * Isolates the eyeball sclera naturally via border flood-fill and short geodesic expansion:
+ * eliminates hardcoded geometric ellipses while halting strictly at the dark orbital ring.
+ */
+function extractGeodesicScleraMask(tones, width, height) {
+  const n = width * height;
+  const inkWall = new Uint8Array(n);
+  const sealR = Math.max(1, Math.round(width * 0.0018));
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (tones[y * width + x] < 0.60) {
+        for (let dy = -sealR; dy <= sealR; dy++) {
+          const yy = y + dy;
+          if (yy < 0 || yy >= height) continue;
+          for (let dx = -sealR; dx <= sealR; dx++) {
+            const xx = x + dx;
+            if (xx >= 0 && xx < width) inkWall[yy * width + xx] = 1;
+          }
+        }
+      }
+    }
+  }
+
+  const outside = new Uint8Array(n);
+  const queue = new Int32Array(n);
+  let qHead = 0;
+  let qTail = 0;
+  for (let x = 0; x < width; x++) {
+    if (!inkWall[x]) {
+      outside[x] = 1;
+      queue[qTail++] = x;
+    }
+    const bot = (height - 1) * width + x;
+    if (!inkWall[bot] && !outside[bot]) {
+      outside[bot] = 1;
+      queue[qTail++] = bot;
+    }
+  }
+  for (let y = 0; y < height; y++) {
+    const left = y * width;
+    const right = y * width + (width - 1);
+    if (!inkWall[left] && !outside[left]) {
+      outside[left] = 1;
+      queue[qTail++] = left;
+    }
+    if (!inkWall[right] && !outside[right]) {
+      outside[right] = 1;
+      queue[qTail++] = right;
+    }
+  }
+  while (qHead < qTail) {
+    const idx = queue[qHead++];
+    const x = idx % width;
+    const y = (idx - x) / width;
+    if (x > 0 && !outside[idx - 1] && !inkWall[idx - 1]) {
+      outside[idx - 1] = 1;
+      queue[qTail++] = idx - 1;
+    }
+    if (x + 1 < width && !outside[idx + 1] && !inkWall[idx + 1]) {
+      outside[idx + 1] = 1;
+      queue[qTail++] = idx + 1;
+    }
+    if (y > 0 && !outside[idx - width] && !inkWall[idx - width]) {
+      outside[idx - width] = 1;
+      queue[qTail++] = idx - width;
+    }
+    if (y + 1 < height && !outside[idx + width] && !inkWall[idx + width]) {
+      outside[idx + width] = 1;
+      queue[qTail++] = idx + width;
+    }
+  }
+
+  const visited = new Uint8Array(n);
+  let bestPixels = [];
+  for (let i = 0; i < n; i++) {
+    if (!outside[i] && !inkWall[i] && !visited[i]) {
+      const comp = [i];
+      let head = 0;
+      visited[i] = 1;
+      while (head < comp.length) {
+        const p = comp[head++];
+        const x = p % width;
+        const y = (p - x) / width;
+        if (x > 0 && !outside[p - 1] && !inkWall[p - 1] && !visited[p - 1]) {
+          visited[p - 1] = 1;
+          comp.push(p - 1);
+        }
+        if (x + 1 < width && !outside[p + 1] && !inkWall[p + 1] && !visited[p + 1]) {
+          visited[p + 1] = 1;
+          comp.push(p + 1);
+        }
+        if (y > 0 && !outside[p - width] && !inkWall[p - width] && !visited[p - width]) {
+          visited[p - width] = 1;
+          comp.push(p - width);
+        }
+        if (y + 1 < height && !outside[p + width] && !inkWall[p + width] && !visited[p + width]) {
+          visited[p + width] = 1;
+          comp.push(p + width);
+        }
+      }
+      if (comp.length > bestPixels.length) bestPixels = comp;
+    }
+  }
+
+  // Smoothly cover shaded cross-hatching inside the orbital bowl while halting at dark ink
+  const geoDist = new Int16Array(n).fill(-1);
+  const maxSteps = Math.max(8, Math.round(width * 0.015));
+  let gh = 0;
+  let gt = 0;
+  for (const p of bestPixels) {
+    geoDist[p] = 0;
+    queue[gt++] = p;
+  }
+  while (gh < gt) {
+    const p = queue[gh++];
+    const d = geoDist[p];
+    if (d >= maxSteps) continue;
+    const x = p % width;
+    const y = (p - x) / width;
+    const tryPush = (nb) => {
+      if (geoDist[nb] === -1 && tones[nb] >= 0.34) {
+        geoDist[nb] = d + 1;
+        queue[gt++] = nb;
+      }
+    };
+    if (x > 0) tryPush(p - 1);
+    if (x + 1 < width) tryPush(p + 1);
+    if (y > 0) tryPush(p - width);
+    if (y + 1 < height) tryPush(p + width);
+  }
+
+  const rawMask = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    if (geoDist[i] >= 0) {
+      rawMask[i] = 1 - smoothstep(0, maxSteps, geoDist[i]);
+    }
+  }
+  return integralBlurGray(rawMask, width, height, Math.max(2, Math.round(width * 0.0022)));
+}
+
+/**
+ * Measures fine paper interstices trapped on opposite sides by dark ink strokes
+ * so radial eyelash rays and cross-hatching illuminate without outer silhouette halos.
+ */
+function computeTrappedIntersticeField(tones, width, height) {
+  const n = width * height;
+  const slit = new Float32Array(n);
+  const stepD = Math.max(3, Math.round(width * 0.0045));
+  for (let y = stepD; y < height - stepD; y++) {
+    const row = y * width;
+    for (let x = stepD; x < width - stepD; x++) {
+      const i = row + x;
+      const hPair = Math.min(0.75 - tones[i - stepD], 0.75 - tones[i + stepD]);
+      const vPair = Math.min(0.75 - tones[i - stepD * width], 0.75 - tones[i + stepD * width]);
+      const d1Pair = Math.min(0.75 - tones[i - stepD * width - stepD], 0.75 - tones[i + stepD * width + stepD]);
+      const d2Pair = Math.min(0.75 - tones[i - stepD * width + stepD], 0.75 - tones[i + stepD * width - stepD]);
+      slit[i] = clamp01(Math.max(hPair, vPair, d1Pair, d2Pair) * 3.0);
+    }
+  }
+  return integralBlurGray(slit, width, height, 1);
+}
+
+/**
  * Generates Subcutis Spectral Print derivatives of Odilon Redon's
  * *Everywhere Eyeballs Are Aflame* (1888, CMA 1927.477.10):
- * Continuous grayscale preserving authentic lithographic crayon grain, localized eye/plume luminosity,
- * and deep #070606 space without binary dithering or artificial red glow.
+ * Continuous grayscale preserving full sclera gradation via topological extraction,
+ * authentic lithographic crayon grain, crisp radial rays, and deep #070606 space
+ * without geometric masks, wide blur halos, binary dithering, or red glow.
  */
 export async function renderRedonAflameSpectralPlate({
   inputPath,
@@ -1049,7 +1246,7 @@ export async function renderRedonAflameSpectralPlate({
   alphaQuality = 88,
 }) {
   const abyssRgb = [7, 6, 6];           // #070606
-  const mistRgb = [72, 68, 64];         // charcoal smoke midtone
+  const mistRgb = [74, 70, 65];         // charcoal smoke midtone
   const boneRgb = [235, 230, 223];      // #EBE6DF spectral silver highlight
 
   const outputs = [];
@@ -1061,52 +1258,55 @@ export async function renderRedonAflameSpectralPlate({
       crop,
       targetWidth: outW,
       targetHeight: outH,
-      blackPoint: 24,
-      whitePoint: 226,
-      gamma: 1.06,
+      blackPoint: 22,
+      whitePoint: 234,
+      gamma: 1.0,
       lineBoost: 0,
     });
 
-    const broadBlur = boxBlurGray(tones, width, height, Math.max(10, Math.round(width * 0.025)));
-    const fineBlur = boxBlurGray(tones, width, height, Math.max(2, Math.round(width * 0.004)));
-    const crayonEnergy = computeCrayonTextureField(tones, fineBlur, width, height, Math.max(10, Math.round(width * 0.024)));
+    const scleraMask = extractGeodesicScleraMask(tones, width, height);
+    const microBlur = integralBlurGray(tones, width, height, Math.max(2, Math.round(width * 0.0022)));
+    const localGrain = computeCrayonTextureField(tones, microBlur, width, height, Math.max(2, Math.round(width * 0.0032)));
+    const trappedSlits = computeTrappedIntersticeField(tones, width, height);
     const rgba = Buffer.alloc(width * height * 4);
 
     for (let y = 0; y < height; y++) {
       const v = y / height;
       const row = y * width;
-      const edgeY = smoothstep(0.0, 0.14, v) * smoothstep(0.0, 0.20, 1 - v);
+      const edgeY = smoothstep(0.0, 0.08, v) * smoothstep(0.0, 0.12, 1 - v);
       for (let x = 0; x < width; x++) {
         const u = x / width;
         const i = row + x;
         const t = tones[i];
-        const grain = t - fineBlur[i];
-        // 靠颗粒场打破右侧/顶部版边渐变，形成自然溶入 #070606 的炭粉烟雾边缘
-        const grainSoft = 0.85 + Math.min(0.30, crayonEnergy[i] * 2.2);
-        const edgeX = smoothstep(0.0, 0.16, u) * smoothstep(0.0, 0.34, 1 - u);
-        const melt = clamp01(edgeX * edgeY * grainSoft);
+        const hi = t - microBlur[i];
+        const edgeX = smoothstep(0.0, 0.09, u) * smoothstep(0.0, 0.18, 1 - u);
+        const outerMelt = edgeX * edgeY;
 
-        // 仅依靠真实石版墨迹密度（broadBlur 暗处、crayonEnergy 排线处）与精准眼眶高光显影，无外部灰晕框线
-        const inkDepth = clamp01((0.79 - broadBlur[i]) * 2.2);
-        const texturePresence = clamp01(crayonEnergy[i] * 7.8 + inkDepth);
+        // 1. 眼球内部虹膜与下弧交叉阴影自然连续明暗，保留立体球面质感，无任何几何黑色凹陷
+        const scleraTone = clamp01(scleraMask[i] * Math.pow(smoothstep(0.18, 0.96, t), 1.32));
 
-        // 严密约束于虹膜角膜内芯（u=0.415, v=0.382），避免睫毛根部外溢为光圈
-        const eyeDist = Math.hypot((u - 0.415) / 0.072, (v - 0.384) / 0.062);
-        const insideEyeball = 1 - smoothstep(0.55, 0.94, eyeDist);
-        const scleraWhite = smoothstep(0.54, 0.86, t) * insideEyeball;
+        // 2. 真实碳粉烟云、交叉排线、山岩刻面与放射状刻痕缝隙（零外部轮廓平滑光晕）
+        const darkInkKeep = smoothstep(0.06, 0.24, t);
+        const charcoalGrain = clamp01(localGrain[i] * 11.5);
+        const shadedAtmosphere =
+          smoothstep(0.22, 0.76, t) * clamp01((0.77 - t) * 2.2) * (0.36 + charcoalGrain * 0.64);
+        const slitHighlight = trappedSlits[i] * smoothstep(0.32, 0.86, t) * charcoalGrain * 0.62;
+        const sharpChalk = Math.max(0, hi) * clamp01(charcoalGrain * 1.4 + trappedSlits[i]) * 1.65;
 
-        // 烟云碳粉笔触在深空中呈现幽微银灰肌理，极暗瞳孔与右下黑山岩保留细节棱线与石版粗糙颗粒子质感
-        const mistVeil = smoothstep(0.20, 0.74, t) * texturePresence * 0.56 + Math.max(0, grain) * texturePresence * 0.50;
-        const rockEdge = smoothstep(0.20, 0.62, t) * (1 - smoothstep(0.75, 0.90, t)) * clamp01((v - 0.56) * 2.4) * 0.32;
-        const darkFloor = smoothstep(0.06, 0.25, t);
+        const nonSclera =
+          (1 - scleraMask[i]) *
+          ((shadedAtmosphere * 0.68 + slitHighlight + sharpChalk) * (0.14 + 0.86 * darkInkKeep));
 
-        const lum = clamp01((scleraWhite * 0.98 + (mistVeil + rockEdge) * (0.22 + 0.78 * darkFloor)) * melt);
+        const rawLum = Math.max(scleraTone, nonSclera);
+        const rimBreak = outerMelt < 0.99 ? clamp01(outerMelt * (0.85 + Math.min(0.35, charcoalGrain * 0.35))) : 1.0;
+        const lum = clamp01(rawLum * rimBreak);
+
         const [r, g, b] =
           lum < 0.36
             ? mixRgb(abyssRgb, mistRgb, lum / 0.36)
             : mixRgb(mistRgb, boneRgb, (lum - 0.36) / 0.64);
 
-        const alpha = smoothstep(0.02, 0.18, lum) * melt;
+        const alpha = smoothstep(0.015, 0.14, lum) * rimBreak;
         const o = i * 4;
         rgba[o] = r;
         rgba[o + 1] = g;
