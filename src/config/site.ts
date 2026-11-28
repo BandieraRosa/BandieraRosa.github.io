@@ -49,7 +49,7 @@ export const siteConfig: SiteConfig = {
   title: 'Bandiera — Personal Archive & Engineering Notes',
   description:
     '个人展示与双轨写作归档：工程系统、底层技术笔记与随笔。（当前为示例占位配置，上线前请替换为真实个人资料）',
-  siteUrl: import.meta.env.SITE || 'https://bandiera.example',
+  siteUrl: import.meta.env.SITE || 'https://bandierarosa.github.io',
   gatePath: '/suture',
   vaultPath: '/subcutis',
   vaultCiphertextPath: '/subcutis-vault.enc.json',
@@ -99,8 +99,8 @@ export const siteConfig: SiteConfig = {
   },
   contact: {
     email: 'hello@bandiera.example',
-    githubUrl: 'https://github.com/bandiera-placeholder',
-    githubLabel: 'github.com/bandiera-placeholder',
+    githubUrl: 'https://github.com/BandieraRosa',
+    githubLabel: 'github.com/BandieraRosa',
     copyrightOwner: 'Bandiera [Placeholder]',
   },
   writingHomeLimit: 5,

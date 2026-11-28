@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 
-const SITE_URL = process.env.SITE_URL || 'https://bandiera.example';
+const SITE_URL = process.env.SITE_URL || 'https://bandierarosa.github.io';
 
 export default defineConfig({
   site: SITE_URL,
