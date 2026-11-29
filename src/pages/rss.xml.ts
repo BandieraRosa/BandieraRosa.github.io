@@ -1,7 +1,7 @@
-import rss from '@astrojs/rss';
-import type { APIContext } from 'astro';
-import { siteConfig } from '../config/site';
-import { getPublishedPosts } from '../lib/content';
+import rss from "@astrojs/rss";
+import type { APIContext } from "astro";
+import { siteConfig } from "../config/site";
+import { getPublishedPosts } from "../lib/content";
 
 export async function GET(context: APIContext) {
   const posts = await getPublishedPosts();
@@ -16,6 +16,6 @@ export async function GET(context: APIContext) {
       link: `/blog/${post.id}/`,
       categories: [post.data.category, ...post.data.tags],
     })),
-    customData: '<language>zh-cn</language>',
+    customData: "<language>zh-cn</language>",
   });
 }

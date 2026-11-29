@@ -1,7 +1,7 @@
 ---
-import { siteConfig } from '../../config/site';
-import IcarusPlate from '../artwork/IcarusPlate.astro';
-import NightEngraving from '../artwork/NightEngraving.astro';
+import { siteConfig } from "../../config/site";
+import IcarusPlate from "../artwork/IcarusPlate.astro";
+import NightEngraving from "../artwork/NightEngraving.astro";
 ---
 
 <section
@@ -27,14 +27,26 @@ import NightEngraving from '../artwork/NightEngraving.astro';
 
             <h1 id="hero-title" class="hero-title font-display" lang="en">
               <span class="hero-title-day art-day-only">
-                <span class="block hero-title-line">{siteConfig.hero.headlineLines[0]}</span>
-                <span class="block hero-title-line">{siteConfig.hero.headlineLines[1]}</span>
-                <span class="block hero-title-line hero-title-italic">{siteConfig.hero.headlineLines[2]}</span>
+                <span class="block hero-title-line">
+                  {siteConfig.hero.headlineLines[0]}
+                </span>
+                <span class="block hero-title-line">
+                  {siteConfig.hero.headlineLines[1]}
+                </span>
+                <span class="block hero-title-line hero-title-italic">
+                  {siteConfig.hero.headlineLines[2]}
+                </span>
               </span>
               <span class="hero-title-night art-night-only">
-                <span class="block hero-title-line">{siteConfig.hero.nightHeadlineLines[0]}</span>
-                <span class="block hero-title-line hero-title-night-step">{siteConfig.hero.nightHeadlineLines[1]}</span>
-                <span class="block hero-title-line hero-title-italic">{siteConfig.hero.nightHeadlineLines[2]}</span>
+                <span class="block hero-title-line">
+                  {siteConfig.hero.nightHeadlineLines[0]}
+                </span>
+                <span class="block hero-title-line hero-title-night-step">
+                  {siteConfig.hero.nightHeadlineLines[1]}
+                </span>
+                <span class="block hero-title-line hero-title-italic">
+                  {siteConfig.hero.nightHeadlineLines[2]}
+                </span>
               </span>
             </h1>
 
@@ -52,7 +64,9 @@ import NightEngraving from '../artwork/NightEngraving.astro';
                 VIEW PROJECTS
               </a>
               <a href="/blog" class="hero-secondary-link" lang="en">
-                <span class="hero-secondary-link-text">READ WRITING <span aria-hidden="true">→</span></span>
+                <span class="hero-secondary-link-text">
+                  READ WRITING <span aria-hidden="true">→</span>
+                </span>
               </a>
             </div>
           </div>

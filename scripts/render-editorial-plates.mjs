@@ -1,22 +1,34 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import sharp from 'sharp';
-import { chromium } from '@playwright/test';
+import fs from "node:fs";
+import path from "node:path";
+import sharp from "sharp";
+import { chromium } from "@playwright/test";
 
 const ROOT = process.cwd();
 
 function fontDataUri(relPath) {
   const buf = fs.readFileSync(path.join(ROOT, relPath));
-  return `data:font/woff2;base64,${buf.toString('base64')}`;
+  return `data:font/woff2;base64,${buf.toString("base64")}`;
 }
 
 function buildFontFaceCss() {
-  const monoRegular = fontDataUri('node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2');
-  const monoMedium = fontDataUri('node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2');
-  const interMedium = fontDataUri('node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2');
-  const interSemi = fontDataUri('node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2');
-  const serifRegular = fontDataUri('node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2');
-  const serifItalic = fontDataUri('node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2');
+  const monoRegular = fontDataUri(
+    "node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2",
+  );
+  const monoMedium = fontDataUri(
+    "node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2",
+  );
+  const interMedium = fontDataUri(
+    "node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2",
+  );
+  const interSemi = fontDataUri(
+    "node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2",
+  );
+  const serifRegular = fontDataUri(
+    "node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2",
+  );
+  const serifItalic = fontDataUri(
+    "node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2",
+  );
 
   return `
     @font-face { font-family: 'JetBrains Mono'; src: url('${monoRegular}') format('woff2'); font-weight: 400; font-style: normal; }
@@ -31,10 +43,10 @@ function buildFontFaceCss() {
 function replayRuntimeEvidenceHtml(fontCss) {
   // 100 帧真实感确定性回放 P50/P99 抖动轨迹点（全部位于 180μs SLO 红线以下）
   const samples = [
-    38, 41, 45, 39, 52, 43, 40, 48, 63, 42, 39, 44, 58, 92, 46, 41,
-    37, 42, 49, 44, 114, 53, 41, 39, 43, 47, 56, 40, 42, 68, 44, 39,
-    41, 142, 54, 43, 40, 46, 51, 38, 42, 76, 45, 41, 39, 164, 58, 43,
-    40, 44, 48, 39, 61, 45, 41, 38, 86, 47, 42, 40, 52, 44, 41, 39,
+    38, 41, 45, 39, 52, 43, 40, 48, 63, 42, 39, 44, 58, 92, 46, 41, 37, 42, 49,
+    44, 114, 53, 41, 39, 43, 47, 56, 40, 42, 68, 44, 39, 41, 142, 54, 43, 40,
+    46, 51, 38, 42, 76, 45, 41, 39, 164, 58, 43, 40, 44, 48, 39, 61, 45, 41, 38,
+    86, 47, 42, 40, 52, 44, 41, 39,
   ];
   const plotW = 736;
   const plotH = 128;
@@ -47,7 +59,9 @@ function replayRuntimeEvidenceHtml(fontCss) {
   });
   const sloY = (plotH - 12 - (180 / maxY) * (plotH - 24)).toFixed(1);
   const peakIdx = samples.indexOf(164);
-  const peakX = (16 + (peakIdx / (samples.length - 1)) * (plotW - 32)).toFixed(1);
+  const peakX = (16 + (peakIdx / (samples.length - 1)) * (plotW - 32)).toFixed(
+    1,
+  );
   const peakY = (plotH - 12 - (164 / maxY) * (plotH - 24)).toFixed(1);
 
   return `<!doctype html>
@@ -208,7 +222,7 @@ function replayRuntimeEvidenceHtml(fontCss) {
         <line x1="16" y1="${sloY}" x2="${plotW - 16}" y2="${sloY}" stroke="#C72D20" stroke-width="1.2" stroke-dasharray="5 4" />
         <text x="${plotW - 18}" y="${Number(sloY) - 6}" text-anchor="end" fill="#E06B58" font-family="JetBrains Mono" font-size="10">SLO 180μs</text>
         <line x1="16" y1="${plotH - 12}" x2="${plotW - 16}" y2="${plotH - 12}" stroke="#2A2623" stroke-width="1" />
-        <polyline fill="none" stroke="#DBD6CE" stroke-width="1.8" points="${coords.join(' ')}" />
+        <polyline fill="none" stroke="#DBD6CE" stroke-width="1.8" points="${coords.join(" ")}" />
         <circle cx="${peakX}" cy="${peakY}" r="4" fill="#C72D20" stroke="#F2EDE4" stroke-width="1.2" />
         <text x="${Number(peakX) - 8}" y="${Number(peakY) - 8}" text-anchor="end" fill="#F2EDE4" font-family="JetBrains Mono" font-size="10">P99 164.2μs</text>
       </svg>
@@ -239,9 +253,9 @@ function voxelMappingEvidenceHtml(fontCss) {
     const dx = 19;
     const dy = 10;
     const colors = {
-      core: ['#E0533C', '#9E2318', '#C72D20'],
-      mid: ['#736A61', '#3E3833', '#544D46'],
-      shell: ['#342F2B', '#1C1917', '#26221F'],
+      core: ["#E0533C", "#9E2318", "#C72D20"],
+      mid: ["#736A61", "#3E3833", "#544D46"],
+      shell: ["#342F2B", "#1C1917", "#26221F"],
     }[tone];
     return `
       <polygon points="${x},${y - s} ${x + dx},${y - s + dy} ${x},${y - s + 2 * dy} ${x - dx},${y - s + dy}" fill="${colors[0]}" stroke="#131110" stroke-width="0.9"/>
@@ -257,23 +271,27 @@ function voxelMappingEvidenceHtml(fontCss) {
       const d2 = Math.hypot(gx - 6.0, gy - 2.3);
       if (d1 < 2.2) {
         const h = d1 < 1.1 ? 4 : d1 < 1.6 ? 3 : 2;
-        for (let gz = 0; gz < h; gz++) blocks.push({ gx, gy, gz, tone: gz >= 2 ? 'core' : 'mid' });
+        for (let gz = 0; gz < h; gz++)
+          blocks.push({ gx, gy, gz, tone: gz >= 2 ? "core" : "mid" });
       } else if (d2 < 1.9) {
         const h = d2 < 1.0 ? 3 : 2;
-        for (let gz = 0; gz < h; gz++) blocks.push({ gx, gy, gz, tone: gz >= 1 ? 'core' : 'mid' });
+        for (let gz = 0; gz < h; gz++)
+          blocks.push({ gx, gy, gz, tone: gz >= 1 ? "core" : "mid" });
       } else if ((gx + gy) % 2 === 0 && d1 < 4.5) {
-        blocks.push({ gx, gy, gz: 0, tone: 'shell' });
+        blocks.push({ gx, gy, gz: 0, tone: "shell" });
       }
     }
   }
-  blocks.sort((a, b) => (a.gx + a.gy) - (b.gx + b.gy) || a.gz - b.gz);
-  const cubeSvg = blocks.map((b) => drawCube(b.gx, b.gy, b.gz, b.tone)).join('\n');
+  blocks.sort((a, b) => a.gx + a.gy - (b.gx + b.gy) || a.gz - b.gz);
+  const cubeSvg = blocks
+    .map((b) => drawCube(b.gx, b.gy, b.gz, b.tone))
+    .join("\n");
 
   const passes = [
-    { name: '01 Point Ingest & Voxel Hash', ms: 0.48, pct: 20 },
-    { name: '02 Occupancy Log-Odds Pass', ms: 0.56, pct: 23.3 },
-    { name: '03 Fast-Sweeping ESDF', ms: 0.64, pct: 26.7 },
-    { name: '04 Collision Ray Query', ms: 0.26, pct: 10.8 },
+    { name: "01 Point Ingest & Voxel Hash", ms: 0.48, pct: 20 },
+    { name: "02 Occupancy Log-Odds Pass", ms: 0.56, pct: 23.3 },
+    { name: "03 Fast-Sweeping ESDF", ms: 0.64, pct: 26.7 },
+    { name: "04 Collision Ray Query", ms: 0.26, pct: 10.8 },
   ];
 
   return `<!doctype html>
@@ -385,11 +403,11 @@ function voxelMappingEvidenceHtml(fontCss) {
                 (p) => `
               <div>
                 <div class="pass-head"><span>${p.name}</span><span>${p.ms.toFixed(2)} ms</span></div>
-                <div class="bar-bg"><div class="bar-fill" style="width:${(p.ms / 0.85 * 100).toFixed(0)}%"></div></div>
+                <div class="bar-bg"><div class="bar-fill" style="width:${((p.ms / 0.85) * 100).toFixed(0)}%"></div></div>
               </div>
             `,
               )
-              .join('')}
+              .join("")}
           </div>
         </div>
 
@@ -505,16 +523,19 @@ function kvCacheCoverHtml(fontCss) {
 </html>`;
 }
 
-export async function renderEditorialAssets({ rootDir = ROOT, icarusMasterPath }) {
-  const projDir = path.join(rootDir, 'public', 'assets', 'projects');
-  const writingDir = path.join(rootDir, 'public', 'assets', 'writing');
+export async function renderEditorialAssets({
+  rootDir = ROOT,
+  icarusMasterPath,
+}) {
+  const projDir = path.join(rootDir, "public", "assets", "projects");
+  const writingDir = path.join(rootDir, "public", "assets", "writing");
   fs.mkdirSync(projDir, { recursive: true });
   fs.mkdirSync(writingDir, { recursive: true });
 
   const fontCss = buildFontFaceCss();
   const browser = await chromium.launch({
-    executablePath: '/usr/bin/google-chrome',
-    args: ['--no-sandbox'],
+    executablePath: "/usr/bin/google-chrome",
+    args: ["--no-sandbox"],
   });
 
   const results = [];
@@ -528,36 +549,41 @@ export async function renderEditorialAssets({ rootDir = ROOT, icarusMasterPath }
     const jobs = [
       {
         html: replayRuntimeEvidenceHtml(fontCss),
-        selector: '.plate',
-        outPath: path.join(projDir, 'replay-runtime-evidence.webp'),
+        selector: ".plate",
+        outPath: path.join(projDir, "replay-runtime-evidence.webp"),
         width: 1200,
         height: 750,
       },
       {
         html: voxelMappingEvidenceHtml(fontCss),
-        selector: '.plate',
-        outPath: path.join(projDir, 'voxel-mapping-evidence.webp'),
+        selector: ".plate",
+        outPath: path.join(projDir, "voxel-mapping-evidence.webp"),
         width: 1200,
         height: 750,
       },
       {
         html: kvCacheCoverHtml(fontCss),
-        selector: '.cover',
-        outPath: path.join(writingDir, 'kv-cache-bandwidth-cover.webp'),
+        selector: ".cover",
+        outPath: path.join(writingDir, "kv-cache-bandwidth-cover.webp"),
         width: 1200,
         height: 780,
       },
     ];
 
     for (const job of jobs) {
-      await page.setContent(job.html, { waitUntil: 'load' });
+      await page.setContent(job.html, { waitUntil: "load" });
       await page.evaluate(() => document.fonts.ready);
-      const pngBuf = await page.locator(job.selector).screenshot({ type: 'png' });
+      const pngBuf = await page
+        .locator(job.selector)
+        .screenshot({ type: "png" });
       await sharp(pngBuf)
         .resize(job.width, job.height)
         .webp({ quality: 88, effort: 5 })
         .toFile(job.outPath);
-      results.push({ file: path.relative(rootDir, job.outPath), bytes: fs.statSync(job.outPath).size });
+      results.push({
+        file: path.relative(rootDir, job.outPath),
+        bytes: fs.statSync(job.outPath).size,
+      });
     }
     await context.close();
   } finally {
@@ -565,24 +591,32 @@ export async function renderEditorialAssets({ rootDir = ROOT, icarusMasterPath }
   }
 
   // 随笔精选封面：从 Goltzius《Icarus》母版提取高细节太阳射线与手部铜版刻线局部，渲染暖象牙/炭墨/朱砂双色细部印样
-  const essayCoverPath = path.join(writingDir, 'noon-engraving-study-cover.webp');
+  const essayCoverPath = path.join(
+    writingDir,
+    "noon-engraving-study-cover.webp",
+  );
   const crop = { left: 460, top: 320, width: 780, height: 507 };
-  const { data, info } = await sharp(icarusMasterPath).extract(crop).grayscale().raw().toBuffer({ resolveWithObject: true });
+  const { data, info } = await sharp(icarusMasterPath)
+    .extract(crop)
+    .grayscale()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
   const rgba = Buffer.alloc(info.width * info.height * 4);
   const paper = [239, 231, 219]; // #EFE7DB
-  const charcoal = [34, 26, 23];  // #221A17
+  const charcoal = [34, 26, 23]; // #221A17
   const vermilion = [143, 29, 20]; // #8F1D14 shadow nuance
 
   for (let i = 0; i < data.length; i++) {
     const t = Math.max(0, Math.min(1, (data[i] - 46) / (214 - 46)));
     const ink = Math.pow(1 - t, 0.92);
-    const tint = ink > 0.72
-      ? [
-          charcoal[0] + (vermilion[0] - charcoal[0]) * 0.28,
-          charcoal[1] + (vermilion[1] - charcoal[1]) * 0.28,
-          charcoal[2] + (vermilion[2] - charcoal[2]) * 0.28,
-        ]
-      : charcoal;
+    const tint =
+      ink > 0.72
+        ? [
+            charcoal[0] + (vermilion[0] - charcoal[0]) * 0.28,
+            charcoal[1] + (vermilion[1] - charcoal[1]) * 0.28,
+            charcoal[2] + (vermilion[2] - charcoal[2]) * 0.28,
+          ]
+        : charcoal;
     const out = i * 4;
     rgba[out] = Math.round(paper[0] + (tint[0] - paper[0]) * ink);
     rgba[out + 1] = Math.round(paper[1] + (tint[1] - paper[1]) * ink);
@@ -590,11 +624,16 @@ export async function renderEditorialAssets({ rootDir = ROOT, icarusMasterPath }
     rgba[out + 3] = 255;
   }
 
-  await sharp(rgba, { raw: { width: info.width, height: info.height, channels: 4 } })
+  await sharp(rgba, {
+    raw: { width: info.width, height: info.height, channels: 4 },
+  })
     .resize(1200, 780)
     .webp({ quality: 86, effort: 5 })
     .toFile(essayCoverPath);
 
-  results.push({ file: path.relative(rootDir, essayCoverPath), bytes: fs.statSync(essayCoverPath).size });
+  results.push({
+    file: path.relative(rootDir, essayCoverPath),
+    bytes: fs.statSync(essayCoverPath).size,
+  });
   return results;
 }

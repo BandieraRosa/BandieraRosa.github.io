@@ -1,6 +1,6 @@
 ---
-import type { HotspotRect } from '../../config/artworks';
-import { siteConfig } from '../../config/site';
+import type { HotspotRect } from "../../config/artworks";
+import { siteConfig } from "../../config/site";
 
 interface Props {
   id: string;
@@ -38,21 +38,31 @@ const { id, desktop, mobile } = Astro.props;
 </style>
 
 <script>
-  if (!(window as unknown as { __bandieraHotspotBound?: boolean }).__bandieraHotspotBound) {
-    (window as unknown as { __bandieraHotspotBound?: boolean }).__bandieraHotspotBound = true;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    document.querySelectorAll<HTMLAnchorElement>('.js-hidden-hotspot').forEach((link) => {
-      link.addEventListener('click', (ev) => {
-        if (reduced || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
-        ev.preventDefault();
-        const stage = link.closest('[data-art-stage]') as HTMLElement | null;
-        if (stage) {
-          stage.classList.add('is-hotspot-shearing');
-        }
-        window.setTimeout(() => {
-          window.location.assign(link.href);
-        }, 180);
+  if (
+    !(window as unknown as { __bandieraHotspotBound?: boolean })
+      .__bandieraHotspotBound
+  ) {
+    (
+      window as unknown as { __bandieraHotspotBound?: boolean }
+    ).__bandieraHotspotBound = true;
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    document
+      .querySelectorAll<HTMLAnchorElement>(".js-hidden-hotspot")
+      .forEach((link) => {
+        link.addEventListener("click", (ev) => {
+          if (reduced || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey)
+            return;
+          ev.preventDefault();
+          const stage = link.closest("[data-art-stage]") as HTMLElement | null;
+          if (stage) {
+            stage.classList.add("is-hotspot-shearing");
+          }
+          window.setTimeout(() => {
+            window.location.assign(link.href);
+          }, 180);
+        });
       });
-    });
   }
 </script>

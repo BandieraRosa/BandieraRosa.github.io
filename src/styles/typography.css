@@ -81,7 +81,7 @@ body {
   color: var(--text-primary);
 }
 
-.prose-essay p + p {
+.prose-essay p+p {
   margin-top: 1.55em;
 }
 
@@ -96,7 +96,7 @@ body {
   color: var(--text-primary);
 }
 
-.prose-subcutis p + p {
+.prose-subcutis p+p {
   margin-top: 1.5em;
 }
 
@@ -146,9 +146,9 @@ body {
   padding-left: 1.45em;
 }
 
-.prose-tech li + li,
-.prose-essay li + li,
-.prose-subcutis li + li {
+.prose-tech li+li,
+.prose-essay li+li,
+.prose-subcutis li+li {
   margin-top: 0.4em;
 }
 
@@ -215,9 +215,9 @@ body {
   font-size: 0.8rem;
 }
 
-.prose-tech :not(pre) > code,
-.prose-essay :not(pre) > code,
-.prose-subcutis :not(pre) > code {
+.prose-tech :not(pre)>code,
+.prose-essay :not(pre)>code,
+.prose-subcutis :not(pre)>code {
   font-family: var(--font-mono);
   font-size: 0.86em;
   background-color: var(--bg-code);
@@ -283,13 +283,35 @@ body {
   background-color: transparent !important;
 }
 
-/* KaTeX 宽公式容器独立横向滚动，不撑破页面 */
+/* KaTeX 宽公式容器独立横向滚动，不撑破页面；默认隐藏 \begin{align}/\begin{gather} 自动行编号，保留显式 \tag{...} */
 .katex-display {
   max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 0.65rem 0;
+  padding: 0.75rem 0;
   margin: 1.25em 0;
+}
+
+.katex .katex-html>.newline {
+  margin-block: 0.35em;
+}
+
+.katex-display>.katex>.katex-html>.tag:has(.eqn-num):not(:has(.mord)),
+.katex .tag .eqn-num,
+.katex .eqn-num,
+.katex .mml-eqn-num {
+  display: none;
+}
+
+.katex-display>.katex>.katex-html>.tag .vlist-t2 {
+  margin-right: 0;
+}
+
+.katex .tag .eqn-num::before,
+.katex .eqn-num::before,
+.katex .mml-eqn-num::before {
+  content: none;
+  counter-increment: none;
 }
 
 .prose-tech img,

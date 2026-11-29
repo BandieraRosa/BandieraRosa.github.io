@@ -1,6 +1,10 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import { formatDateDot, getAllTags, getPublishedPosts } from '../../lib/content';
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import {
+  formatDateDot,
+  getAllTags,
+  getPublishedPosts,
+} from "../../lib/content";
 
 const posts = await getPublishedPosts();
 const tags = getAllTags(posts);
@@ -14,18 +18,34 @@ const tags = getAllTags(posts);
     <div class="site-container">
       <header class="section-header-row">
         <div>
-          <p class="font-mono-meta uppercase m-0 text-[var(--accent-text)]" lang="en">
+          <p
+            class="font-mono-meta uppercase m-0 text-[var(--accent-text)]"
+            lang="en"
+          >
             PUBLIC DUAL-TRACK BLOG
           </p>
-          <h1 class="section-heading-display" lang="en">Notes &amp; essays.</h1>
+          <h1 class="section-heading-display" lang="en">
+            Notes &amp; essays.
+          </h1>
         </div>
-        <span id="blog-result-count" class="font-mono-meta text-xs text-[var(--text-muted)]" lang="en">
+        <span
+          id="blog-result-count"
+          class="font-mono-meta text-xs text-[var(--text-muted)]"
+          lang="en"
+        >
           {posts.length} ENTRIES
         </span>
       </header>
 
-      <div class="flex flex-col gap-4 pb-8 mb-6 border-b border-[var(--border-hairline)]" data-pagefind-ignore="all">
-        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="按分类筛选">
+      <div
+        class="flex flex-col gap-4 pb-8 mb-6 border-b border-[var(--border-hairline)]"
+        data-pagefind-ignore="all"
+      >
+        <div
+          class="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="按分类筛选"
+        >
           <button
             type="button"
             class="btn-solid min-h-[38px] px-3 py-1 text-xs js-blog-cat"
@@ -56,8 +76,17 @@ const tags = getAllTags(posts);
         </div>
 
         {tags.length > 0 && (
-          <div class="flex flex-wrap items-center gap-2" role="group" aria-label="按标签筛选">
-            <span class="font-mono-meta text-xs text-[var(--text-muted)] mr-1" lang="en">TAGS:</span>
+          <div
+            class="flex flex-wrap items-center gap-2"
+            role="group"
+            aria-label="按标签筛选"
+          >
+            <span
+              class="font-mono-meta text-xs text-[var(--text-muted)] mr-1"
+              lang="en"
+            >
+              TAGS:
+            </span>
             <button
               type="button"
               class="btn-solid min-h-[32px] px-2.5 py-0.5 text-xs js-blog-tag"
@@ -88,17 +117,25 @@ const tags = getAllTags(posts);
             data-category={post.data.category}
             data-tags={JSON.stringify(post.data.tags)}
           >
-            <time class="font-mono-meta text-xs text-[var(--text-muted)]" datetime={post.data.pubDate.toISOString()}>
+            <time
+              class="font-mono-meta text-xs text-[var(--text-muted)]"
+              datetime={post.data.pubDate.toISOString()}
+            >
               {formatDateDot(post.data.pubDate)}
             </time>
-            <span class="font-mono-meta text-xs uppercase text-[var(--accent-text)] w-fit" lang="en">
+            <span
+              class="font-mono-meta text-xs uppercase text-[var(--accent-text)] w-fit"
+              lang="en"
+            >
               {post.data.category}
             </span>
             <div class="min-w-0">
               <h2
                 class:list={[
-                  'm-0 text-lg leading-snug break-words',
-                  post.data.category === 'essay' ? 'font-zh-heading-serif font-normal' : 'font-medium',
+                  "m-0 text-lg leading-snug break-words",
+                  post.data.category === "essay"
+                    ? "font-zh-heading-serif font-normal"
+                    : "font-medium",
                 ]}
               >
                 <a
@@ -114,7 +151,9 @@ const tags = getAllTags(posts);
               {post.data.tags.length > 0 && (
                 <div class="mt-2 flex flex-wrap gap-2">
                   {post.data.tags.map((tag) => (
-                    <span class="font-mono-meta text-xs text-[var(--text-muted)]">#{tag}</span>
+                    <span class="font-mono-meta text-xs text-[var(--text-muted)]">
+                      #{tag}
+                    </span>
                   ))}
                 </div>
               )}
@@ -134,9 +173,20 @@ const tags = getAllTags(posts);
         ))}
       </div>
 
-      <div id="blog-empty-state" class="hidden py-10 border-b border-[var(--border-hairline)]" role="status">
-        <p class="m-0 mb-3 text-sm text-[var(--text-muted)]">没有符合当前分类或标签条件的文章。</p>
-        <button type="button" id="blog-reset-filters" class="btn-outline min-h-[38px] px-3 text-xs" lang="en">
+      <div
+        id="blog-empty-state"
+        class="hidden py-10 border-b border-[var(--border-hairline)]"
+        role="status"
+      >
+        <p class="m-0 mb-3 text-sm text-[var(--text-muted)]">
+          没有符合当前分类或标签条件的文章。
+        </p>
+        <button
+          type="button"
+          id="blog-reset-filters"
+          class="btn-outline min-h-[38px] px-3 text-xs"
+          lang="en"
+        >
           RESET FILTERS
         </button>
       </div>
@@ -144,77 +194,86 @@ const tags = getAllTags(posts);
   </section>
 
   <script>
-    const catButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.js-blog-cat'));
-    const tagButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.js-blog-tag'));
-    const blogItems = Array.from(document.querySelectorAll<HTMLElement>('.js-blog-item'));
-    const countEl = document.getElementById('blog-result-count');
-    const emptyEl = document.getElementById('blog-empty-state');
-    const resetBtn = document.getElementById('blog-reset-filters');
+    const catButtons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>(".js-blog-cat"),
+    );
+    const tagButtons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>(".js-blog-tag"),
+    );
+    const blogItems = Array.from(
+      document.querySelectorAll<HTMLElement>(".js-blog-item"),
+    );
+    const countEl = document.getElementById("blog-result-count");
+    const emptyEl = document.getElementById("blog-empty-state");
+    const resetBtn = document.getElementById("blog-reset-filters");
 
     const params = new URLSearchParams(window.location.search);
-    let activeCat = params.get('category') || 'all';
-    if (!['all', 'tech', 'essay'].includes(activeCat)) activeCat = 'all';
-    let activeTag = params.get('tag') || 'all';
+    let activeCat = params.get("category") || "all";
+    if (!["all", "tech", "essay"].includes(activeCat)) activeCat = "all";
+    let activeTag = params.get("tag") || "all";
 
     function renderFilters(syncUrl = true) {
       let visible = 0;
       blogItems.forEach((item) => {
-        const catOk = activeCat === 'all' || item.dataset.category === activeCat;
-        const itemTags: string[] = JSON.parse(item.dataset.tags || '[]');
-        const tagOk = activeTag === 'all' || itemTags.includes(activeTag);
+        const catOk =
+          activeCat === "all" || item.dataset.category === activeCat;
+        const itemTags: string[] = JSON.parse(item.dataset.tags || "[]");
+        const tagOk = activeTag === "all" || itemTags.includes(activeTag);
         const show = catOk && tagOk;
-        item.style.display = show ? '' : 'none';
+        item.style.display = show ? "" : "none";
         if (show) visible++;
       });
 
       catButtons.forEach((btn) => {
         const active = btn.dataset.category === activeCat;
-        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-        btn.classList.toggle('btn-solid', active);
-        btn.classList.toggle('btn-outline', !active);
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
+        btn.classList.toggle("btn-solid", active);
+        btn.classList.toggle("btn-outline", !active);
       });
 
       tagButtons.forEach((btn) => {
         const active = btn.dataset.tag === activeTag;
-        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-        btn.classList.toggle('btn-solid', active);
-        btn.classList.toggle('btn-outline', !active);
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
+        btn.classList.toggle("btn-solid", active);
+        btn.classList.toggle("btn-outline", !active);
       });
 
       if (countEl) {
         countEl.textContent = `${visible} ENTRIES`;
       }
       if (emptyEl) {
-        emptyEl.classList.toggle('hidden', visible > 0);
+        emptyEl.classList.toggle("hidden", visible > 0);
       }
 
       if (syncUrl) {
         const next = new URLSearchParams();
-        if (activeCat !== 'all') next.set('category', activeCat);
-        if (activeTag !== 'all') next.set('tag', activeTag);
+        if (activeCat !== "all") next.set("category", activeCat);
+        if (activeTag !== "all") next.set("tag", activeTag);
         const qs = next.toString();
-        const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
-        window.history.replaceState(null, '', nextUrl);
+        const nextUrl = qs
+          ? `${window.location.pathname}?${qs}`
+          : window.location.pathname;
+        window.history.replaceState(null, "", nextUrl);
       }
     }
 
     catButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeCat = btn.dataset.category || 'all';
+      btn.addEventListener("click", () => {
+        activeCat = btn.dataset.category || "all";
         renderFilters(true);
       });
     });
 
     tagButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeTag = btn.dataset.tag || 'all';
+      btn.addEventListener("click", () => {
+        activeTag = btn.dataset.tag || "all";
         renderFilters(true);
       });
     });
 
-    resetBtn?.addEventListener('click', () => {
-      activeCat = 'all';
-      activeTag = 'all';
+    resetBtn?.addEventListener("click", () => {
+      activeCat = "all";
+      activeTag = "all";
       renderFilters(true);
     });
 

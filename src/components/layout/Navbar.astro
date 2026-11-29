@@ -1,21 +1,27 @@
 ---
-import { siteConfig } from '../../config/site';
-import ThemeToggle from './ThemeToggle.astro';
+import { siteConfig } from "../../config/site";
+import ThemeToggle from "./ThemeToggle.astro";
 
 interface Props {
   currentPath: string;
 }
 
 const { currentPath } = Astro.props;
-const normPath = currentPath.replace(/\/+$/, '') || '/';
-const isProjects = normPath === '/projects' || normPath.startsWith('/projects/');
-const isBlog = normPath === '/blog' || normPath.startsWith('/blog/');
-const isArchive = normPath === '/archive';
+const normPath = currentPath.replace(/\/+$/, "") || "/";
+const isProjects =
+  normPath === "/projects" || normPath.startsWith("/projects/");
+const isBlog = normPath === "/blog" || normPath.startsWith("/blog/");
+const isArchive = normPath === "/archive";
 ---
 
 <header class="site-header" id="top">
   <div class="site-container site-header-inner">
-    <a href="/" class="brand-wordmark" lang="en" aria-current={normPath === '/' ? 'page' : undefined}>
+    <a
+      href="/"
+      class="brand-wordmark"
+      lang="en"
+      aria-current={normPath === "/" ? "page" : undefined}
+    >
       {siteConfig.brand}
     </a>
 
@@ -24,7 +30,7 @@ const isArchive = normPath === '/archive';
         href="/projects"
         class="nav-item-link"
         lang="en"
-        aria-current={isProjects ? 'page' : undefined}
+        aria-current={isProjects ? "page" : undefined}
       >
         PROJECTS
       </a>
@@ -35,7 +41,7 @@ const isArchive = normPath === '/archive';
             href="/blog"
             class="nav-item-link"
             lang="en"
-            aria-current={isBlog ? 'page' : undefined}
+            aria-current={isBlog ? "page" : undefined}
           >
             WRITING
           </a>
@@ -76,7 +82,7 @@ const isArchive = normPath === '/archive';
         href="/archive"
         class="nav-item-link"
         lang="en"
-        aria-current={isArchive ? 'page' : undefined}
+        aria-current={isArchive ? "page" : undefined}
       >
         ARCHIVE
       </a>
@@ -131,23 +137,43 @@ const isArchive = normPath === '/archive';
   >
     <ul class="list-none m-0 p-0 flex flex-col gap-3">
       <li class="border-b border-[var(--border-hairline)] pb-3">
-        <a href="/projects" class="nav-item-link text-base" lang="en">PROJECTS</a>
+        <a href="/projects" class="nav-item-link text-base" lang="en">
+          PROJECTS
+        </a>
       </li>
       <li class="border-b border-[var(--border-hairline)] pb-3 flex flex-col gap-2">
-        <a href="/blog" class="nav-item-link text-base" lang="en">WRITING — ALL</a>
+        <a href="/blog" class="nav-item-link text-base" lang="en">
+          WRITING — ALL
+        </a>
         <div class="flex gap-4 pl-3">
-          <a href="/blog?category=tech" class="nav-item-link text-xs" lang="en">TECH NOTES</a>
-          <a href="/blog?category=essay" class="nav-item-link text-xs" lang="en">ESSAYS</a>
+          <a href="/blog?category=tech" class="nav-item-link text-xs" lang="en">
+            TECH NOTES
+          </a>
+          <a
+            href="/blog?category=essay"
+            class="nav-item-link text-xs"
+            lang="en"
+          >
+            ESSAYS
+          </a>
         </div>
       </li>
       <li class="border-b border-[var(--border-hairline)] pb-3">
-        <a href="/archive" class="nav-item-link text-base" lang="en">ARCHIVE</a>
+        <a href="/archive" class="nav-item-link text-base" lang="en">
+          ARCHIVE
+        </a>
       </li>
       <li class="border-b border-[var(--border-hairline)] pb-3">
-        <a href="/search" class="nav-item-link text-base" lang="en">SEARCH</a>
+        <a href="/search" class="nav-item-link text-base" lang="en">
+          SEARCH
+        </a>
       </li>
       <li>
-        <a href="/#contact" class="nav-item-link text-base js-mobile-close-on-click" lang="en">
+        <a
+          href="/#contact"
+          class="nav-item-link text-base js-mobile-close-on-click"
+          lang="en"
+        >
           CONTACT
         </a>
       </li>

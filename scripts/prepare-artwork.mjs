@@ -1,10 +1,10 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import sharp from 'sharp';
+import fs from "node:fs";
+import path from "node:path";
+import sharp from "sharp";
 
 const ROOT = process.cwd();
-const MASTERS_DIR = path.join(ROOT, 'assets-masters');
-const OUT_DIR = path.join(ROOT, 'public', 'assets', 'engravings');
+const MASTERS_DIR = path.join(ROOT, "assets-masters");
+const OUT_DIR = path.join(ROOT, "public", "assets", "engravings");
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
@@ -26,32 +26,32 @@ import {
   PRINT_PRESETS,
   isValidPreset,
   normalizePreset,
-} from '../src/lib/dither-presets.mjs';
+} from "../src/lib/dither-presets.mjs";
 import {
   renderIcarusLuminousGranularPlate,
   renderNessusNightPlate,
   renderRedonInfinityProofs,
   renderRedonAflameSpectralPlate,
-} from '../src/lib/plate-renderer.mjs';
-import { renderEditorialAssets } from './render-editorial-plates.mjs';
+} from "../src/lib/plate-renderer.mjs";
+import { renderEditorialAssets } from "./render-editorial-plates.mjs";
 
 function parseArtworkCliArgs(argv = process.argv.slice(2)) {
   let preset = null;
-  let nightPreset = 'none';
+  let nightPreset = "none";
   let help = false;
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === '--help' || arg === '-h') {
+    if (arg === "--help" || arg === "-h") {
       help = true;
-    } else if (arg === '--preset' && i + 1 < argv.length) {
+    } else if (arg === "--preset" && i + 1 < argv.length) {
       preset = argv[++i];
-    } else if (arg.startsWith('--preset=')) {
-      preset = arg.slice('--preset='.length);
-    } else if (arg === '--night-preset' && i + 1 < argv.length) {
+    } else if (arg.startsWith("--preset=")) {
+      preset = arg.slice("--preset=".length);
+    } else if (arg === "--night-preset" && i + 1 < argv.length) {
       nightPreset = argv[++i];
-    } else if (arg.startsWith('--night-preset=')) {
-      nightPreset = arg.slice('--night-preset='.length);
+    } else if (arg.startsWith("--night-preset=")) {
+      nightPreset = arg.slice("--night-preset=".length);
     } else {
       throw new Error(`Unknown CLI argument: ${arg}`);
     }
@@ -59,20 +59,20 @@ function parseArtworkCliArgs(argv = process.argv.slice(2)) {
 
   if (preset !== null && !isValidPreset(preset.toLowerCase())) {
     throw new Error(
-      `Invalid --preset "${preset}". Expected one of: ${PRESET_NAMES.join(', ')}`,
+      `Invalid --preset "${preset}". Expected one of: ${PRESET_NAMES.join(", ")}`,
     );
   }
-  if (nightPreset !== 'none' && !isValidPreset(nightPreset.toLowerCase())) {
+  if (nightPreset !== "none" && !isValidPreset(nightPreset.toLowerCase())) {
     throw new Error(
-      `Invalid --night-preset "${nightPreset}". Expected one of: none, ${PRESET_NAMES.join(', ')}`,
+      `Invalid --night-preset "${nightPreset}". Expected one of: none, ${PRESET_NAMES.join(", ")}`,
     );
   }
 
   return {
     help,
     explicitPreset: preset ? normalizePreset(preset) : null,
-    subcutisPreset: preset ? normalizePreset(preset) : 'bayer',
-    nightPreset: nightPreset === 'none' ? 'none' : normalizePreset(nightPreset),
+    subcutisPreset: preset ? normalizePreset(preset) : "bayer",
+    nightPreset: nightPreset === "none" ? "none" : normalizePreset(nightPreset),
   };
 }
 
@@ -112,7 +112,9 @@ async function renderDuotonePlate({
         const origY = crop.top + y;
         const dist = Math.hypot(origX - circleMask.cx, origY - circleMask.cy);
         if (dist > circleMask.radius) {
-          const edgeAlpha = clamp01(1 - (dist - circleMask.radius) / (circleMask.feather || 4));
+          const edgeAlpha = clamp01(
+            1 - (dist - circleMask.radius) / (circleMask.feather || 4),
+          );
           if (transparentOutsideCircle) {
             alpha = Math.round(255 * edgeAlpha);
           } else {
@@ -124,23 +126,38 @@ async function renderDuotonePlate({
       if (edgeFade) {
         const nx = x / info.width;
         const ny = y / info.height;
-        const fx = Math.min(smoothstep(0, edgeFade, nx), smoothstep(0, edgeFade, 1 - nx));
-        const fy = Math.min(smoothstep(0, edgeFade, ny), smoothstep(0, edgeFade, 1 - ny));
+        const fx = Math.min(
+          smoothstep(0, edgeFade, nx),
+          smoothstep(0, edgeFade, 1 - nx),
+        );
+        const fy = Math.min(
+          smoothstep(0, edgeFade, ny),
+          smoothstep(0, edgeFade, 1 - ny),
+        );
         t *= fx * fy;
       }
 
       const inkStrength = 1 - t;
       const targetInk = deepInkRgb
         ? [
-            inkRgb[0] + (deepInkRgb[0] - inkRgb[0]) * smoothstep(0.65, 1.0, inkStrength),
-            inkRgb[1] + (deepInkRgb[1] - inkRgb[1]) * smoothstep(0.65, 1.0, inkStrength),
-            inkRgb[2] + (deepInkRgb[2] - inkRgb[2]) * smoothstep(0.65, 1.0, inkStrength),
+            inkRgb[0] +
+              (deepInkRgb[0] - inkRgb[0]) * smoothstep(0.65, 1.0, inkStrength),
+            inkRgb[1] +
+              (deepInkRgb[1] - inkRgb[1]) * smoothstep(0.65, 1.0, inkStrength),
+            inkRgb[2] +
+              (deepInkRgb[2] - inkRgb[2]) * smoothstep(0.65, 1.0, inkStrength),
           ]
         : inkRgb;
 
-      const r = Math.round(paperRgb[0] + (targetInk[0] - paperRgb[0]) * inkStrength);
-      const g = Math.round(paperRgb[1] + (targetInk[1] - paperRgb[1]) * inkStrength);
-      const b = Math.round(paperRgb[2] + (targetInk[2] - paperRgb[2]) * inkStrength);
+      const r = Math.round(
+        paperRgb[0] + (targetInk[0] - paperRgb[0]) * inkStrength,
+      );
+      const g = Math.round(
+        paperRgb[1] + (targetInk[1] - paperRgb[1]) * inkStrength,
+      );
+      const b = Math.round(
+        paperRgb[2] + (targetInk[2] - paperRgb[2]) * inkStrength,
+      );
 
       const outIdx = idx * 4;
       rgba[outIdx] = r;
@@ -161,12 +178,21 @@ async function renderDuotonePlate({
     await basePipeline
       .clone()
       .resize({ width: w, withoutEnlargement: true })
-      .webp(transparentOutsideCircle ? { quality, alphaQuality, effort: 5 } : { quality, effort: 5 })
+      .webp(
+        transparentOutsideCircle
+          ? { quality, alphaQuality, effort: 5 }
+          : { quality, effort: 5 },
+      )
       .toFile(outPath);
 
     const stat = fs.statSync(outPath);
     const meta = await sharp(outPath).metadata();
-    results.push({ file: outName, width: meta.width, height: meta.height, bytes: stat.size });
+    results.push({
+      file: outName,
+      width: meta.width,
+      height: meta.height,
+      bytes: stat.size,
+    });
   }
   return results;
 }
@@ -184,7 +210,7 @@ async function generateGrainTexture() {
     buf[idx + 2] = v;
     buf[idx + 3] = v > 128 ? 220 : 40;
   }
-  const out = path.join(OUT_DIR, 'grain-texture.png');
+  const out = path.join(OUT_DIR, "grain-texture.png");
   await sharp(buf, { raw: { width: size, height: size, channels: 4 } })
     .png({ compressionLevel: 9 })
     .toFile(out);
@@ -196,27 +222,39 @@ async function main() {
   if (cli.help) {
     console.log(
       [
-        'Usage: node scripts/prepare-artwork.mjs [options]',
-        '',
-        'Digital print material presets (--preset):',
-        ...PRESET_NAMES.map((id) => `  - ${id.padEnd(11)} ${PRINT_PRESETS[id].summary} (${PRINT_PRESETS[id].character})`),
-        '',
-        'Options:',
-        '  --preset=<bayer|atkinson|stochastic>         Active preset for Subcutis fallback dither',
-        '  --night-preset=<none|bayer|atkinson|stochastic> Optional halftone screen on Night Hercules & Cacus plate',
-        '  --help                                       Show this help message',
-      ].join('\n'),
+        "Usage: node scripts/prepare-artwork.mjs [options]",
+        "",
+        "Digital print material presets (--preset):",
+        ...PRESET_NAMES.map(
+          (id) =>
+            `  - ${id.padEnd(11)} ${PRINT_PRESETS[id].summary} (${PRINT_PRESETS[id].character})`,
+        ),
+        "",
+        "Options:",
+        "  --preset=<bayer|atkinson|stochastic>         Active preset for Subcutis fallback dither",
+        "  --night-preset=<none|bayer|atkinson|stochastic> Optional halftone screen on Night Hercules & Cacus plate",
+        "  --help                                       Show this help message",
+      ].join("\n"),
     );
     return;
   }
 
-  const icarusPath = path.join(MASTERS_DIR, 'icarus-343580.jpg');
-  const ixionPath = path.join(MASTERS_DIR, 'ixion-343582.jpg');
-  const herculesNightPath = path.join(MASTERS_DIR, 'hercules-cacus-148337.jpg');
-  const redonBalloonPath = path.join(MASTERS_DIR, 'redon-balloon-ma117159.jpg');
-  const redonAflamePath = path.join(MASTERS_DIR, 'redon-aflame-1927.477.10.jpg');
+  const icarusPath = path.join(MASTERS_DIR, "icarus-343580.jpg");
+  const ixionPath = path.join(MASTERS_DIR, "ixion-343582.jpg");
+  const herculesNightPath = path.join(MASTERS_DIR, "hercules-cacus-148337.jpg");
+  const redonBalloonPath = path.join(MASTERS_DIR, "redon-balloon-ma117159.jpg");
+  const redonAflamePath = path.join(
+    MASTERS_DIR,
+    "redon-aflame-1927.477.10.jpg",
+  );
 
-  for (const p of [icarusPath, ixionPath, herculesNightPath, redonBalloonPath, redonAflamePath]) {
+  for (const p of [
+    icarusPath,
+    ixionPath,
+    herculesNightPath,
+    redonBalloonPath,
+    redonAflamePath,
+  ]) {
     if (!fs.existsSync(p)) {
       throw new Error(`缺少馆藏原图: ${p}`);
     }
@@ -230,31 +268,40 @@ async function main() {
   const icarusDesktopCrop = { left: 320, top: 240, width: 1320, height: 1380 };
   const icarusMobileCrop = { left: 295, top: 235, width: 1390, height: 1180 };
 
-  const icarusLuminousGranularDesktop = await renderIcarusLuminousGranularPlate({
-    inputPath: icarusPath,
-    crop: icarusDesktopCrop,
-    widths: [640, 960, 1440],
-    outDir: OUT_DIR,
-    outputBase: 'icarus-luminous-granular-desktop',
-  });
+  const icarusLuminousGranularDesktop = await renderIcarusLuminousGranularPlate(
+    {
+      inputPath: icarusPath,
+      crop: icarusDesktopCrop,
+      widths: [640, 960, 1440],
+      outDir: OUT_DIR,
+      outputBase: "icarus-luminous-granular-desktop",
+    },
+  );
   const icarusLuminousGranularMobile = await renderIcarusLuminousGranularPlate({
     inputPath: icarusPath,
     crop: icarusMobileCrop,
     widths: [640, 960],
     outDir: OUT_DIR,
-    outputBase: 'icarus-luminous-granular-mobile',
+    outputBase: "icarus-luminous-granular-mobile",
     roundel: { cx: 0.484, cy: 0.59, r: 0.562, inner: 0.86, outer: 0.975 },
-    composition: { cx: 0.48, cy: 0.60, rx: 0.49, ry: 0.49, innerRatio: 0.64, outerRatio: 1.04 },
+    composition: {
+      cx: 0.48,
+      cy: 0.6,
+      rx: 0.49,
+      ry: 0.49,
+      innerRatio: 0.64,
+      outerRatio: 1.04,
+    },
   });
 
   // 清理已停用的旧版 Icarus 多校样与正相产物
   const staleIcarusPrefixes = [
-    'icarus-day-desktop',
-    'icarus-day-mobile',
-    'icarus-negative-desktop',
-    'icarus-negative-mobile',
-    'icarus-granular-desktop',
-    'icarus-granular-mobile',
+    "icarus-day-desktop",
+    "icarus-day-mobile",
+    "icarus-negative-desktop",
+    "icarus-negative-mobile",
+    "icarus-granular-desktop",
+    "icarus-granular-mobile",
   ];
   for (const prefix of staleIcarusPrefixes) {
     for (const w of [640, 960, 1440]) {
@@ -262,7 +309,7 @@ async function main() {
       if (fs.existsSync(stale)) fs.unlinkSync(stale);
     }
   }
-  const oldProof = path.join(OUT_DIR, 'icarus-proof-positive-960.webp');
+  const oldProof = path.join(OUT_DIR, "icarus-proof-positive-960.webp");
   if (fs.existsSync(oldProof)) fs.unlinkSync(oldProof);
 
   // 2. Ixion：完整圆形版画与外圈题字，圆外透明羽化以便直接融入纸面底色
@@ -279,7 +326,7 @@ async function main() {
     circleMask: { cx: 969, cy: 948, radius: 912, feather: 6 },
     transparentOutsideCircle: true,
     widths: [640, 960, 1440],
-    outputBase: 'ixion-day',
+    outputBase: "ixion-day",
     quality: 84,
   });
 
@@ -291,14 +338,14 @@ async function main() {
     crop: herculesNightCrop,
     widths: [640, 960, 1280],
     outDir: OUT_DIR,
-    outputBase: 'hercules-night',
+    outputBase: "hercules-night",
     preset: cli.nightPreset,
     quality: 86,
   });
 
   // 清理旧版夜间输出残留
   for (const w of [640, 960, 1280]) {
-    for (const oldPrefix of ['laocoon-night', 'nessus-night']) {
+    for (const oldPrefix of ["laocoon-night", "nessus-night"]) {
       const stale = path.join(OUT_DIR, `${oldPrefix}-${w}.webp`);
       if (fs.existsSync(stale)) fs.unlinkSync(stale);
     }
@@ -312,8 +359,8 @@ async function main() {
     crop: redonInfinityCrop,
     widths: [640, 960, 1280],
     outDir: OUT_DIR,
-    outputBase: 'redon-infinity',
-    proofs: ['noir', 'negative', 'lunar'],
+    outputBase: "redon-infinity",
+    proofs: ["noir", "negative", "lunar"],
   });
 
   // 5. Subcutis：Odilon Redon《Everywhere Eyeballs Are Aflame》（1888，CMA 1927.477.10）
@@ -324,22 +371,25 @@ async function main() {
     crop: redonAflameCrop,
     widths: [640, 960, 1280],
     outDir: OUT_DIR,
-    outputBase: 'subcutis-aflame',
+    outputBase: "subcutis-aflame",
   });
 
   for (const staleSubcutis of [
-    'subcutis-dither-bayer.png',
-    'subcutis-dither-atkinson.png',
-    'subcutis-dither-stochastic.png',
-    'subcutis-dither-fallback.png',
-    'subcutis-source.png',
+    "subcutis-dither-bayer.png",
+    "subcutis-dither-atkinson.png",
+    "subcutis-dither-stochastic.png",
+    "subcutis-dither-fallback.png",
+    "subcutis-source.png",
   ]) {
     const stalePath = path.join(OUT_DIR, staleSubcutis);
     if (fs.existsSync(stalePath)) fs.unlinkSync(stalePath);
   }
 
   const grainBytes = await generateGrainTexture();
-  const editorialAssets = await renderEditorialAssets({ rootDir: ROOT, icarusMasterPath: icarusPath });
+  const editorialAssets = await renderEditorialAssets({
+    rootDir: ROOT,
+    icarusMasterPath: icarusPath,
+  });
 
   console.log(
     JSON.stringify(

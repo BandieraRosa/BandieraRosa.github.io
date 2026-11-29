@@ -1,5 +1,5 @@
 ---
-import { siteConfig } from '../../config/site';
+import { siteConfig } from "../../config/site";
 ---
 
 <section
@@ -11,7 +11,10 @@ import { siteConfig } from '../../config/site';
   <div class="site-container">
     <div class="section-header-row">
       <div>
-        <p class="font-mono-meta uppercase m-0 text-[var(--accent-text)]" lang="en">
+        <p
+          class="font-mono-meta uppercase m-0 text-[var(--accent-text)]"
+          lang="en"
+        >
           02 / EXPERIENCE
         </p>
         <h2 id="experience-heading" class="section-heading-display" lang="en">
@@ -26,15 +29,21 @@ import { siteConfig } from '../../config/site';
     <div class="experience-list">
       {siteConfig.experience.map((item) => (
         <article class="experience-row">
-          <div class="font-mono-meta text-xs text-[var(--text-muted)]">{item.period}</div>
+          <div class="font-mono-meta text-xs text-[var(--text-muted)]">
+            {item.period}
+          </div>
           <div>
             <h3 class="m-0 text-base font-semibold">{item.role}</h3>
-            <p class="mt-1 mb-0 text-sm text-[var(--text-muted)]">{item.organization}</p>
+            <p class="mt-1 mb-0 text-sm text-[var(--text-muted)]">
+              {item.organization}
+            </p>
           </div>
           <ul class="list-none m-0 p-0 flex flex-col gap-1.5 text-sm leading-relaxed">
             {item.highlights.map((hl) => (
               <li class="flex gap-2">
-                <span aria-hidden="true" class="text-[var(--text-muted)]">—</span>
+                <span aria-hidden="true" class="text-[var(--text-muted)]">
+                  —
+                </span>
                 <span>{hl}</span>
               </li>
             ))}
@@ -52,7 +61,7 @@ import { siteConfig } from '../../config/site';
         {siteConfig.whoami.handle} · {siteConfig.whoami.role}
       </p>
       <p class="m-0 mt-1.5 text-xs text-[var(--text-muted)]">
-        FOCUS: {siteConfig.whoami.focus.join(' / ')}
+        FOCUS: {siteConfig.whoami.focus.join(" / ")}
       </p>
     </aside>
   </div>

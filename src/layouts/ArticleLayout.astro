@@ -1,17 +1,17 @@
 ---
-import 'katex/dist/katex.min.css';
-import BaseLayout from './BaseLayout.astro';
-import ReadingProgress from '../components/blog/ReadingProgress.astro';
-import TOC, { type HeadingItem } from '../components/blog/TOC.astro';
-import WalineMount from '../components/blog/WalineMount.astro';
-import { formatDateDot } from '../lib/content';
+import "katex/dist/katex.min.css";
+import BaseLayout from "./BaseLayout.astro";
+import ReadingProgress from "../components/blog/ReadingProgress.astro";
+import TOC, { type HeadingItem } from "../components/blog/TOC.astro";
+import WalineMount from "../components/blog/WalineMount.astro";
+import { formatDateDot } from "../lib/content";
 
 interface Props {
   title: string;
   description: string;
   pubDate: Date;
   updatedDate?: Date;
-  category: 'tech' | 'essay';
+  category: "tech" | "essay";
   tags: string[];
   slug: string;
   headings: HeadingItem[];
@@ -30,22 +30,33 @@ const {
   showToc,
 } = Astro.props;
 
-const isTech = category === 'tech';
+const isTech = category === "tech";
 ---
 
-<BaseLayout title={`${title} — Bandiera`} description={description} ogType="article">
+<BaseLayout
+  title={`${title} — Bandiera`}
+  description={description}
+  ogType="article"
+>
   <ReadingProgress />
 
   <article class="section-band border-b-0" data-pagefind-body>
     <div class="site-container">
       <header class="border-b border-[var(--border-hairline)] pb-8 mb-10">
         <div class="flex flex-wrap items-center gap-3 font-mono-meta text-[var(--text-muted)] mb-4">
-          <a href="/blog" class="no-underline hover:underline text-[var(--text-primary)]" lang="en">
+          <a
+            href="/blog"
+            class="no-underline hover:underline text-[var(--text-primary)]"
+            lang="en"
+          >
             ← WRITING
           </a>
           <span aria-hidden="true">/</span>
-          <span class="uppercase px-2 py-0.5 border border-[var(--border-hairline)]" lang="en">
-            {category === 'tech' ? 'TECH' : 'ESSAY'}
+          <span
+            class="uppercase px-2 py-0.5 border border-[var(--border-hairline)]"
+            lang="en"
+          >
+            {category === "tech" ? "TECH" : "ESSAY"}
           </span>
           <time datetime={pubDate.toISOString()}>
             PUBLISHED {formatDateDot(pubDate)}
@@ -59,8 +70,10 @@ const isTech = category === 'tech';
 
         <h1
           class:list={[
-            'm-0 text-3xl md:text-5xl font-semibold tracking-normal',
-            isTech ? 'font-zh-heading' : 'font-zh-heading-serif essay-article-title',
+            "m-0 text-3xl md:text-5xl font-semibold tracking-normal",
+            isTech
+              ? "font-zh-heading"
+              : "font-zh-heading-serif essay-article-title",
           ]}
         >
           {title}
@@ -71,7 +84,10 @@ const isTech = category === 'tech';
         </p>
 
         {tags.length > 0 && (
-          <ul class="list-none m-0 mt-5 p-0 flex flex-wrap gap-2" aria-label="文章标签">
+          <ul
+            class="list-none m-0 mt-5 p-0 flex flex-wrap gap-2"
+            aria-label="文章标签"
+          >
             {tags.map((tag) => (
               <li>
                 <a
@@ -86,8 +102,14 @@ const isTech = category === 'tech';
         )}
       </header>
 
-      <div class:list={[showToc && headings.some((h) => h.depth >= 2 && h.depth <= 3) ? 'article-layout-grid' : '']}>
-        <div id="article-body" class={isTech ? 'prose-tech' : 'prose-essay'}>
+      <div
+        class:list={[
+          showToc && headings.some((h) => h.depth >= 2 && h.depth <= 3)
+            ? "article-layout-grid"
+            : "",
+        ]}
+      >
+        <div id="article-body" class={isTech ? "prose-tech" : "prose-essay"}>
           {showToc && <TOC headings={headings} mobile />}
           <slot />
         </div>
@@ -100,41 +122,46 @@ const isTech = category === 'tech';
   </article>
 
   <script>
-    import { copyTextWithFallback } from '../lib/clipboard';
+    import { copyTextWithFallback } from "../lib/clipboard";
 
-    const articleBody = document.getElementById('article-body');
+    const articleBody = document.getElementById("article-body");
     if (articleBody) {
-      articleBody.querySelectorAll<HTMLPreElement>('pre.astro-code').forEach((pre) => {
-        if (pre.parentElement?.classList.contains('code-block-wrapper')) return;
-        const lang = pre.dataset.language || 'text';
-        const wrapper = document.createElement('div');
-        wrapper.className = 'code-block-wrapper';
+      articleBody
+        .querySelectorAll<HTMLPreElement>("pre.astro-code")
+        .forEach((pre) => {
+          if (pre.parentElement?.classList.contains("code-block-wrapper"))
+            return;
+          const lang = pre.dataset.language || "text";
+          const wrapper = document.createElement("div");
+          wrapper.className = "code-block-wrapper";
 
-        const header = document.createElement('div');
-        header.className = 'code-block-header';
+          const header = document.createElement("div");
+          header.className = "code-block-header";
 
-        const langSpan = document.createElement('span');
-        langSpan.textContent = lang;
+          const langSpan = document.createElement("span");
+          langSpan.textContent = lang;
 
-        const copyBtn = document.createElement('button');
-        copyBtn.type = 'button';
-        copyBtn.className = 'nav-item-button min-h-[28px] text-xs px-2 py-0.5 border border-[var(--border-hairline)]';
-        copyBtn.textContent = 'COPY';
-        copyBtn.setAttribute('aria-label', `COPY ${lang} 代码块`);
+          const copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.className =
+            "nav-item-button min-h-[28px] text-xs px-2 py-0.5 border border-[var(--border-hairline)]";
+          copyBtn.textContent = "COPY";
+          copyBtn.setAttribute("aria-label", `COPY ${lang} 代码块`);
 
-        copyBtn.addEventListener('click', async () => {
-          const codeText = pre.querySelector('code')?.textContent || pre.textContent || '';
-          const res = await copyTextWithFallback(codeText);
-          copyBtn.textContent = res === 'copied' ? 'COPIED' : 'COPY FAILED';
-          window.setTimeout(() => {
-            copyBtn.textContent = 'COPY';
-          }, 1800);
+          copyBtn.addEventListener("click", async () => {
+            const codeText =
+              pre.querySelector("code")?.textContent || pre.textContent || "";
+            const res = await copyTextWithFallback(codeText);
+            copyBtn.textContent = res === "copied" ? "COPIED" : "COPY FAILED";
+            window.setTimeout(() => {
+              copyBtn.textContent = "COPY";
+            }, 1800);
+          });
+
+          header.append(langSpan, copyBtn);
+          pre.parentNode?.insertBefore(wrapper, pre);
+          wrapper.append(header, pre);
         });
-
-        header.append(langSpan, copyBtn);
-        pre.parentNode?.insertBefore(wrapper, pre);
-        wrapper.append(header, pre);
-      });
     }
   </script>
 </BaseLayout>

@@ -1,12 +1,12 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import sharp from 'sharp';
+import fs from "node:fs";
+import path from "node:path";
+import sharp from "sharp";
 import {
   applyPrintPreset,
   getBlueNoiseTile,
   normalizePreset,
   smoothstep,
-} from './dither-presets.mjs';
+} from "./dither-presets.mjs";
 
 function clamp01(v) {
   return v < 0 ? 0 : v > 1 ? 1 : v;
@@ -72,11 +72,13 @@ export async function extractNormalizedTones({
   let pipeline = sharp(inputPath).extract(crop).grayscale();
   if (targetWidth || targetHeight) {
     pipeline = pipeline.resize(targetWidth, targetHeight, {
-      fit: 'fill',
+      fit: "fill",
       kernel: sharp.kernel.lanczos3,
     });
   }
-  const { data, info } = await pipeline.raw().toBuffer({ resolveWithObject: true });
+  const { data, info } = await pipeline
+    .raw()
+    .toBuffer({ resolveWithObject: true });
   const { width, height } = info;
   const len = width * height;
   const tones = new Float32Array(len);
@@ -107,20 +109,25 @@ function evalFocusMask(x, y, width, height, focusConfig) {
   const u = x / width;
   const v = y / height;
 
-  if (focusConfig.type === 'multi-ellipse') {
+  if (focusConfig.type === "multi-ellipse") {
     let maxVal = 0;
     for (const lobe of focusConfig.lobes) {
       const dx = Math.abs(u - lobe.cx) / lobe.rx;
       const dy = Math.abs(v - lobe.cy) / lobe.ry;
       const power = lobe.power ?? 2.0;
-      const dist = Math.pow(Math.pow(dx, power) + Math.pow(dy, power), 1 / power);
-      const val = (1 - smoothstep(lobe.inner ?? 0.45, lobe.outer ?? 1.0, dist)) * (lobe.weight ?? 1.0);
+      const dist = Math.pow(
+        Math.pow(dx, power) + Math.pow(dy, power),
+        1 / power,
+      );
+      const val =
+        (1 - smoothstep(lobe.inner ?? 0.45, lobe.outer ?? 1.0, dist)) *
+        (lobe.weight ?? 1.0);
       if (val > maxVal) maxVal = val;
     }
     return clamp01(maxVal);
   }
 
-  if (focusConfig.type === 'ellipse') {
+  if (focusConfig.type === "ellipse") {
     const {
       cx = 0.5,
       cy = 0.5,
@@ -136,8 +143,13 @@ function evalFocusMask(x, y, width, height, focusConfig) {
     return 1 - smoothstep(innerRatio, outerRatio, dist);
   }
 
-  if (focusConfig.type === 'box') {
-    const { left = 0.06, right = 0.06, top = 0.06, bottom = 0.06 } = focusConfig;
+  if (focusConfig.type === "box") {
+    const {
+      left = 0.06,
+      right = 0.06,
+      top = 0.06,
+      bottom = 0.06,
+    } = focusConfig;
     const fx = Math.min(smoothstep(0, left, u), smoothstep(0, right, 1 - u));
     const fy = Math.min(smoothstep(0, top, v), smoothstep(0, bottom, 1 - v));
     return fx * fy;
@@ -171,16 +183,43 @@ export async function renderIcarusNegativePlate({
   outputBase,
   groundRgb = [199, 45, 32],
   inkRgb = [255, 248, 239],
-  preset = 'none',
+  preset = "none",
   quality = 78,
   alphaQuality = 76,
   roundel = { cx: 0.482, cy: 0.512, r: 0.576, inner: 0.918, outer: 0.985 },
   focus = {
-    type: 'multi-ellipse',
+    type: "multi-ellipse",
     lobes: [
-      { cx: 0.46, cy: 0.49, rx: 0.48, ry: 0.47, inner: 0.64, outer: 1.04, power: 2.1, weight: 1.0 },
-      { cx: 0.16, cy: 0.87, rx: 0.24, ry: 0.21, inner: 0.50, outer: 1.06, power: 2.0, weight: 1.0 },
-      { cx: 0.89, cy: 0.72, rx: 0.18, ry: 0.22, inner: 0.42, outer: 1.02, power: 2.0, weight: 0.94 },
+      {
+        cx: 0.46,
+        cy: 0.49,
+        rx: 0.48,
+        ry: 0.47,
+        inner: 0.64,
+        outer: 1.04,
+        power: 2.1,
+        weight: 1.0,
+      },
+      {
+        cx: 0.16,
+        cy: 0.87,
+        rx: 0.24,
+        ry: 0.21,
+        inner: 0.5,
+        outer: 1.06,
+        power: 2.0,
+        weight: 1.0,
+      },
+      {
+        cx: 0.89,
+        cy: 0.72,
+        rx: 0.18,
+        ry: 0.22,
+        inner: 0.42,
+        outer: 1.02,
+        power: 2.0,
+        weight: 0.94,
+      },
     ],
   },
 }) {
@@ -208,7 +247,9 @@ export async function renderIcarusNegativePlate({
       for (let x = 0; x < width; x++) {
         const u = x / width;
         const i = row + x;
-        const mask = evalFocusMask(x, y, width, height, focus) * evalRoundelMask(u, v, roundel);
+        const mask =
+          evalFocusMask(x, y, width, height, focus) *
+          evalRoundelMask(u, v, roundel);
         const rawDark = clamp01(1 - tones[i]);
         const localStroke = clamp01((localAvg[i] - tones[i]) * 2.35);
         const negativeDensity = clamp01(rawDark * 0.54 + localStroke * 0.8);
@@ -218,7 +259,7 @@ export async function renderIcarusNegativePlate({
     }
 
     let finalDensity = lineBuffer;
-    if (preset && preset !== 'none') {
+    if (preset && preset !== "none") {
       finalDensity = applyPrintPreset({
         tones: lineBuffer,
         width,
@@ -268,25 +309,79 @@ export async function renderIcarusGranularPlate({
   groundRgb = [199, 45, 32],
   shadowRgb = [46, 7, 4],
   highlightRgb = [255, 248, 239],
-  preset = 'stochastic',
+  preset = "stochastic",
   quality = 73,
   alphaQuality = 54,
   roundel = { cx: 0.484, cy: 0.51, r: 0.572, inner: 0.905, outer: 0.975 },
   focus = {
-    type: 'multi-ellipse',
+    type: "multi-ellipse",
     lobes: [
-      { cx: 0.30, cy: 0.49, rx: 0.25, ry: 0.34, inner: 0.46, outer: 1.02, power: 2.0, weight: 1.0 },
-      { cx: 0.56, cy: 0.55, rx: 0.31, ry: 0.24, inner: 0.44, outer: 1.00, power: 2.0, weight: 1.0 },
-      { cx: 0.49, cy: 0.26, rx: 0.21, ry: 0.21, inner: 0.38, outer: 0.98, power: 2.0, weight: 0.92 },
-      { cx: 0.135, cy: 0.84, rx: 0.135, ry: 0.155, inner: 0.24, outer: 0.92, power: 2.0, weight: 0.78 },
-      { cx: 0.83, cy: 0.67, rx: 0.19, ry: 0.17, inner: 0.34, outer: 0.96, power: 2.0, weight: 0.82 },
-      { cx: 0.48, cy: 0.86, rx: 0.18, ry: 0.095, inner: 0.18, outer: 0.90, power: 2.0, weight: 0.52 },
+      {
+        cx: 0.3,
+        cy: 0.49,
+        rx: 0.25,
+        ry: 0.34,
+        inner: 0.46,
+        outer: 1.02,
+        power: 2.0,
+        weight: 1.0,
+      },
+      {
+        cx: 0.56,
+        cy: 0.55,
+        rx: 0.31,
+        ry: 0.24,
+        inner: 0.44,
+        outer: 1.0,
+        power: 2.0,
+        weight: 1.0,
+      },
+      {
+        cx: 0.49,
+        cy: 0.26,
+        rx: 0.21,
+        ry: 0.21,
+        inner: 0.38,
+        outer: 0.98,
+        power: 2.0,
+        weight: 0.92,
+      },
+      {
+        cx: 0.135,
+        cy: 0.84,
+        rx: 0.135,
+        ry: 0.155,
+        inner: 0.24,
+        outer: 0.92,
+        power: 2.0,
+        weight: 0.78,
+      },
+      {
+        cx: 0.83,
+        cy: 0.67,
+        rx: 0.19,
+        ry: 0.17,
+        inner: 0.34,
+        outer: 0.96,
+        power: 2.0,
+        weight: 0.82,
+      },
+      {
+        cx: 0.48,
+        cy: 0.86,
+        rx: 0.18,
+        ry: 0.095,
+        inner: 0.18,
+        outer: 0.9,
+        power: 2.0,
+        weight: 0.52,
+      },
     ],
   },
 }) {
   const blueNoise = getBlueNoiseTile(64);
   const outputs = [];
-  const activePreset = normalizePreset(preset, 'stochastic');
+  const activePreset = normalizePreset(preset, "stochastic");
 
   for (const w of widths) {
     const outW = Math.min(w, crop.width);
@@ -319,7 +414,9 @@ export async function renderIcarusGranularPlate({
       for (let x = 0; x < width; x++) {
         const u = x / width;
         const i = row + x;
-        const baseMask = evalFocusMask(x, y, width, height, focus) * evalRoundelMask(u, v, roundel);
+        const baseMask =
+          evalFocusMask(x, y, width, height, focus) *
+          evalRoundelMask(u, v, roundel);
         const bn = blueNoise[ny + (x & 63)];
 
         // Smooth particle dissolve: outer edges break gently into suspended grain on #C72D20
@@ -336,8 +433,11 @@ export async function renderIcarusGranularPlate({
         // and fades back strongly where pure open paper exceeds 0.87 so sky pockets stay #C72D20.
         const skyTaper = 1 - smoothstep(0.86, 0.965, t) * 0.82;
 
-        const sStrength = clamp01(Math.pow(clamp01((0.68 - t) / 0.68), 1.1) + stroke * 0.62);
-        const lStrength = clamp01(Math.pow(clamp01((t - 0.60) / 0.31), 1.05)) * 0.88 * skyTaper;
+        const sStrength = clamp01(
+          Math.pow(clamp01((0.68 - t) / 0.68), 1.1) + stroke * 0.62,
+        );
+        const lStrength =
+          clamp01(Math.pow(clamp01((t - 0.6) / 0.31), 1.05)) * 0.88 * skyTaper;
 
         shadowRaw[i] = sStrength * dissolveGate;
         // Highlights tighten slightly faster near dissolving edges so periphery melts directly into red
@@ -346,11 +446,16 @@ export async function renderIcarusGranularPlate({
     }
 
     const ditherOpts =
-      activePreset === 'atkinson'
+      activePreset === "atkinson"
         ? { contrast: 1.1, grainMix: 0.86, softness: 0.0 }
-        : activePreset === 'bayer'
+        : activePreset === "bayer"
           ? { bayerSize: 8, contrast: 1.08, grainMix: 0.84, softness: 0.16 }
-          : { contrast: 1.1, grainMix: 0.86, softness: 0.22, organicWobble: 0.036 };
+          : {
+              contrast: 1.1,
+              grainMix: 0.86,
+              softness: 0.22,
+              organicWobble: 0.036,
+            };
 
     const shadowDithered = applyPrintPreset({
       tones: shadowRaw,
@@ -382,9 +487,15 @@ export async function renderIcarusGranularPlate({
       } else {
         const wS = s / a;
         const wH = ((1 - s) * ah) / a;
-        rgba[o] = Math.round(Math.min(255, wS * shadowRgb[0] + wH * highlightRgb[0]));
-        rgba[o + 1] = Math.round(Math.min(255, wS * shadowRgb[1] + wH * highlightRgb[1]));
-        rgba[o + 2] = Math.round(Math.min(255, wS * shadowRgb[2] + wH * highlightRgb[2]));
+        rgba[o] = Math.round(
+          Math.min(255, wS * shadowRgb[0] + wH * highlightRgb[0]),
+        );
+        rgba[o + 1] = Math.round(
+          Math.min(255, wS * shadowRgb[1] + wH * highlightRgb[1]),
+        );
+        rgba[o + 2] = Math.round(
+          Math.min(255, wS * shadowRgb[2] + wH * highlightRgb[2]),
+        );
         rgba[o + 3] = Math.round(a * 255);
       }
     }
@@ -406,7 +517,13 @@ export async function renderIcarusGranularPlate({
  * over an ivory-on-transparent target density field, keeping deep shadows strictly 0
  * so the vermilion ground forms dark crevices without dust noise.
  */
-function quantizeLuminousStipple(target, width, height, blueNoise, jitter = 0.48) {
+function quantizeLuminousStipple(
+  target,
+  width,
+  height,
+  blueNoise,
+  jitter = 0.48,
+) {
   const len = width * height;
   const work = Float32Array.from(target);
   const out = new Float32Array(len);
@@ -427,7 +544,10 @@ function quantizeLuminousStipple(target, width, height, blueNoise, jitter = 0.48
       }
       const oldVal = clamp01(work[i]);
       const noise = blueNoise[ny + (x & 63)] - 0.5;
-      const wave = 0.032 * (Math.sin(x * 0.039 + y * 0.033) * 0.6 + Math.cos(x * 0.019 - y * 0.029) * 0.4);
+      const wave =
+        0.032 *
+        (Math.sin(x * 0.039 + y * 0.033) * 0.6 +
+          Math.cos(x * 0.019 - y * 0.029) * 0.4);
       const thresh = clamp01(0.5 + noise * jitter + wave);
       const q = oldVal >= thresh ? 1.0 : 0.0;
       out[i] = q;
@@ -469,7 +589,14 @@ export async function renderIcarusLuminousGranularPlate({
   quality = 76,
   alphaQuality = 62,
   roundel = { cx: 0.484, cy: 0.51, r: 0.572, inner: 0.86, outer: 0.975 },
-  composition = { cx: 0.48, cy: 0.52, rx: 0.49, ry: 0.49, innerRatio: 0.64, outerRatio: 1.04 },
+  composition = {
+    cx: 0.48,
+    cy: 0.52,
+    rx: 0.49,
+    ry: 0.49,
+    innerRatio: 0.64,
+    outerRatio: 1.04,
+  },
 }) {
   const blueNoise = getBlueNoiseTile(64);
   const outputs = [];
@@ -491,16 +618,31 @@ export async function renderIcarusLuminousGranularPlate({
 
     const len = width * height;
     const avgSmall = boxBlurGray(tones, width, height, 2);
-    const avgMed = boxBlurGray(tones, width, height, Math.max(4, Math.round(width / 64)));
+    const avgMed = boxBlurGray(
+      tones,
+      width,
+      height,
+      Math.max(4, Math.round(width / 64)),
+    );
 
     const inkField = new Float32Array(len);
     const wideInk = new Float32Array(len);
     for (let i = 0; i < len; i++) {
       inkField[i] = clamp01((0.58 - tones[i]) / 0.58);
-      wideInk[i] = clamp01((0.70 - tones[i]) / 0.70);
+      wideInk[i] = clamp01((0.7 - tones[i]) / 0.7);
     }
-    const envClose = boxBlurGray(inkField, width, height, Math.max(4, Math.round(width / 64)));
-    const envWide = boxBlurGray(wideInk, width, height, Math.max(10, Math.round(width / 24)));
+    const envClose = boxBlurGray(
+      inkField,
+      width,
+      height,
+      Math.max(4, Math.round(width / 64)),
+    );
+    const envWide = boxBlurGray(
+      wideInk,
+      width,
+      height,
+      Math.max(10, Math.round(width / 24)),
+    );
 
     const target = new Float32Array(len);
     for (let y = 0; y < height; y++) {
@@ -515,17 +657,27 @@ export async function renderIcarusLuminousGranularPlate({
         const ridge = clamp01((t - avgSmall[i]) * 2.5);
 
         const rMask = evalRoundelMask(u, v, roundel);
-        const compDist = Math.hypot((u - composition.cx) / composition.rx, (v - composition.cy) / composition.ry);
-        const cMask = 1 - smoothstep(composition.innerRatio, composition.outerRatio, compDist);
+        const compDist = Math.hypot(
+          (u - composition.cx) / composition.rx,
+          (v - composition.cy) / composition.ry,
+        );
+        const cMask =
+          1 -
+          smoothstep(composition.innerRatio, composition.outerRatio, compDist);
         const frameMask = rMask * cMask;
 
         const prox = clamp01(envClose[i] * 3.0 + envWide[i] * 1.55);
-        const blankSky = smoothstep(0.68, 0.88, avgMed[i]) * (1 - smoothstep(0.16, 0.44, prox));
+        const blankSky =
+          smoothstep(0.68, 0.88, avgMed[i]) *
+          (1 - smoothstep(0.16, 0.44, prox));
         const formGate = 1 - blankSky * 0.94;
 
-        let lum = smoothstep(0.20, 0.83, t);
-        lum = Math.pow(lum, 0.90) * 0.89;
-        lum = clamp01((lum + ridge * 0.28 * (1 - smoothstep(0.64, 0.90, lum))) * (1 - stroke * 0.88));
+        let lum = smoothstep(0.2, 0.83, t);
+        lum = Math.pow(lum, 0.9) * 0.89;
+        lum = clamp01(
+          (lum + ridge * 0.28 * (1 - smoothstep(0.64, 0.9, lum))) *
+            (1 - stroke * 0.88),
+        );
 
         const bn = blueNoise[ny + (x & 63)];
         const dissolve =
@@ -533,20 +685,28 @@ export async function renderIcarusLuminousGranularPlate({
             ? 1.0
             : frameMask <= 0.02
               ? 0.0
-              : clamp01((frameMask - bn * 0.48) / 0.52) * 0.65 + frameMask * 0.35;
+              : clamp01((frameMask - bn * 0.48) / 0.52) * 0.65 +
+                frameMask * 0.35;
 
         target[i] = lum * formGate * dissolve;
       }
     }
 
-    const stipple = quantizeLuminousStipple(target, width, height, blueNoise, 0.48);
+    const stipple = quantizeLuminousStipple(
+      target,
+      width,
+      height,
+      blueNoise,
+      0.48,
+    );
     const rgba = Buffer.alloc(len * 4);
     for (let i = 0; i < len; i++) {
       const o = i * 4;
       rgba[o] = highlightRgb[0];
       rgba[o + 1] = highlightRgb[1];
       rgba[o + 2] = highlightRgb[2];
-      rgba[o + 3] = stipple[i] > 0.05 ? Math.round(clamp01(stipple[i]) * 255) : 0;
+      rgba[o + 3] =
+        stipple[i] > 0.05 ? Math.round(clamp01(stipple[i]) * 255) : 0;
     }
 
     const outName = `${outputBase}-${w}.webp`;
@@ -572,21 +732,67 @@ export async function renderNessusNightPlate({
   widths,
   outDir,
   outputBase,
-  preset = 'none',
+  preset = "none",
   quality = 86,
   alphaQuality = 82,
   focus = {
-    type: 'multi-ellipse',
+    type: "multi-ellipse",
     lobes: [
-      { cx: 0.446, cy: 0.149, rx: 0.276, ry: 0.151, inner: 0.65, outer: 1.12, power: 2.0, weight: 1.0 },
-      { cx: 0.458, cy: 0.482, rx: 0.326, ry: 0.353, inner: 0.66, outer: 1.10, power: 2.0, weight: 1.0 },
-      { cx: 0.258, cy: 0.462, rx: 0.201, ry: 0.162, inner: 0.56, outer: 1.04, power: 2.0, weight: 0.96 },
-      { cx: 0.295, cy: 0.816, rx: 0.213, ry: 0.151, inner: 0.58, outer: 1.12, power: 2.0, weight: 1.0 },
-      { cx: 0.672, cy: 0.775, rx: 0.301, ry: 0.202, inner: 0.60, outer: 1.04, power: 2.0, weight: 1.0 },
+      {
+        cx: 0.446,
+        cy: 0.149,
+        rx: 0.276,
+        ry: 0.151,
+        inner: 0.65,
+        outer: 1.12,
+        power: 2.0,
+        weight: 1.0,
+      },
+      {
+        cx: 0.458,
+        cy: 0.482,
+        rx: 0.326,
+        ry: 0.353,
+        inner: 0.66,
+        outer: 1.1,
+        power: 2.0,
+        weight: 1.0,
+      },
+      {
+        cx: 0.258,
+        cy: 0.462,
+        rx: 0.201,
+        ry: 0.162,
+        inner: 0.56,
+        outer: 1.04,
+        power: 2.0,
+        weight: 0.96,
+      },
+      {
+        cx: 0.295,
+        cy: 0.816,
+        rx: 0.213,
+        ry: 0.151,
+        inner: 0.58,
+        outer: 1.12,
+        power: 2.0,
+        weight: 1.0,
+      },
+      {
+        cx: 0.672,
+        cy: 0.775,
+        rx: 0.301,
+        ry: 0.202,
+        inner: 0.6,
+        outer: 1.04,
+        power: 2.0,
+        weight: 1.0,
+      },
     ],
   },
 }) {
-  const activePreset = preset && preset !== 'none' ? normalizePreset(preset, 'bayer') : 'none';
+  const activePreset =
+    preset && preset !== "none" ? normalizePreset(preset, "bayer") : "none";
   const blueNoise = getBlueNoiseTile(64);
   const outputs = [];
   const bgRgb = [13, 12, 11];
@@ -596,7 +802,11 @@ export async function renderNessusNightPlate({
   for (const w of widths) {
     const outW = Math.min(w, crop.width);
     const outH = Math.round((outW * crop.height) / crop.width);
-    const { tones: rawTones, width, height } = await extractNormalizedTones({
+    const {
+      tones: rawTones,
+      width,
+      height,
+    } = await extractNormalizedTones({
       inputPath,
       crop,
       targetWidth: outW,
@@ -609,7 +819,7 @@ export async function renderNessusNightPlate({
     });
 
     const tones =
-      activePreset === 'none'
+      activePreset === "none"
         ? rawTones
         : applyPrintPreset({
             tones: rawTones,
@@ -619,26 +829,35 @@ export async function renderNessusNightPlate({
             bayerSize: 8,
             contrast: 1.06,
             grainMix: 0.42,
-            softness: activePreset === 'atkinson' ? 0.0 : 0.28,
+            softness: activePreset === "atkinson" ? 0.0 : 0.28,
           });
 
     const rgba = Buffer.alloc(width * height * 4);
     for (let y = 0; y < height; y++) {
       const v = y / height;
       const ny = (y & 63) * 64;
-      const rimY = Math.min(smoothstep(0.008, 0.036, v), smoothstep(0.008, 0.036, 1 - v));
+      const rimY = Math.min(
+        smoothstep(0.008, 0.036, v),
+        smoothstep(0.008, 0.036, 1 - v),
+      );
       const row = y * width;
       for (let x = 0; x < width; x++) {
         const u = x / width;
-        const rimX = Math.min(smoothstep(0.008, 0.036, u), smoothstep(0.008, 0.036, 1 - u));
+        const rimX = Math.min(
+          smoothstep(0.008, 0.036, u),
+          smoothstep(0.008, 0.036, 1 - u),
+        );
         const spot = evalFocusMask(x, y, width, height, focus) * rimX * rimY;
         const bNoise = (blueNoise[ny + (x & 63)] - 0.5) * 0.09;
         const i = row + x;
 
         // Peripheral shadow dissolution: woodcut recesses vanish directly into #0D0C0B obsidian,
         // keeping focal anatomy razor crisp while melting outer edges organically into night canvas.
-        const localFloor = 0.15 + (1 - spot) * 0.64 + bNoise * (1 - spot * 0.85);
-        const t = clamp01(smoothstep(localFloor, 0.92, tones[i]) * Math.pow(spot, 0.24));
+        const localFloor =
+          0.15 + (1 - spot) * 0.64 + bNoise * (1 - spot * 0.85);
+        const t = clamp01(
+          smoothstep(localFloor, 0.92, tones[i]) * Math.pow(spot, 0.24),
+        );
 
         const [r, g, b] =
           t < 0.34
@@ -699,7 +918,7 @@ export async function renderSubcutisMultiPreset({
   inputPath,
   crop,
   outDir,
-  defaultPreset = 'bayer',
+  defaultPreset = "bayer",
   sourceWidth = 360,
   sourceHeight = 504,
   ditherWidth = 220,
@@ -707,7 +926,7 @@ export async function renderSubcutisMultiPreset({
   outWidth = 440,
   outHeight = 616,
 }) {
-  const sourcePath = path.join(outDir, 'subcutis-source.png');
+  const sourcePath = path.join(outDir, "subcutis-source.png");
   const raw = await sharp(inputPath)
     .extract(crop)
     .grayscale()
@@ -720,7 +939,9 @@ export async function renderSubcutisMultiPreset({
     const t = clamp01((raw[i] - 58) / (212 - 58));
     normGray[i] = Math.round(Math.pow(t, 1.35) * 255);
   }
-  await sharp(normGray, { raw: { width: sourceWidth, height: sourceHeight, channels: 1 } })
+  await sharp(normGray, {
+    raw: { width: sourceWidth, height: sourceHeight, channels: 1 },
+  })
     .png({ compressionLevel: 9 })
     .toFile(sourcePath);
 
@@ -741,20 +962,30 @@ export async function renderSubcutisMultiPreset({
 
   // 1. Bayer 4x4 (regular, mechanical)
   {
-    const rgba = writeSubcutisTriToneBuffer(ditherWidth, ditherHeight, (x, y, idx) => {
-      const lum = dData[idx] / 255;
-      const threshold = (bayer4[y & 3][x & 3] + 0.5) / 16;
-      if (lum > threshold + 0.12) return 2;
-      if (lum > threshold - 0.05) return 1;
-      return 0;
-    });
-    const fileName = 'subcutis-dither-bayer.png';
+    const rgba = writeSubcutisTriToneBuffer(
+      ditherWidth,
+      ditherHeight,
+      (x, y, idx) => {
+        const lum = dData[idx] / 255;
+        const threshold = (bayer4[y & 3][x & 3] + 0.5) / 16;
+        if (lum > threshold + 0.12) return 2;
+        if (lum > threshold - 0.05) return 1;
+        return 0;
+      },
+    );
+    const fileName = "subcutis-dither-bayer.png";
     const filePath = path.join(outDir, fileName);
-    await sharp(rgba, { raw: { width: ditherWidth, height: ditherHeight, channels: 4 } })
+    await sharp(rgba, {
+      raw: { width: ditherWidth, height: ditherHeight, channels: 4 },
+    })
       .resize(outWidth, outHeight, { kernel: sharp.kernel.nearest })
       .png({ compressionLevel: 9 })
       .toFile(filePath);
-    presetResults.bayer = { fileName, filePath, bytes: fs.statSync(filePath).size };
+    presetResults.bayer = {
+      fileName,
+      filePath,
+      bytes: fs.statSync(filePath).size,
+    };
   }
 
   // 2. Atkinson 6/8 serpentine error diffusion (crisp, retro-digital with ember-red seams)
@@ -763,7 +994,7 @@ export async function renderSubcutisMultiPreset({
     const work = new Float32Array(len);
     for (let i = 0; i < len; i++) {
       // Crisp slight contrast expansion for woodcut/etching edge clarity
-      work[i] = clamp01(((dData[i] / 255) - 0.5) * 1.12 + 0.5);
+      work[i] = clamp01((dData[i] / 255 - 0.5) * 1.12 + 0.5);
     }
     const levels = new Uint8Array(len);
     for (let y = 0; y < ditherHeight; y++) {
@@ -805,37 +1036,60 @@ export async function renderSubcutisMultiPreset({
         }
       }
     }
-    const rgba = writeSubcutisTriToneBuffer(ditherWidth, ditherHeight, (_x, _y, idx) => levels[idx]);
-    const fileName = 'subcutis-dither-atkinson.png';
+    const rgba = writeSubcutisTriToneBuffer(
+      ditherWidth,
+      ditherHeight,
+      (_x, _y, idx) => levels[idx],
+    );
+    const fileName = "subcutis-dither-atkinson.png";
     const filePath = path.join(outDir, fileName);
-    await sharp(rgba, { raw: { width: ditherWidth, height: ditherHeight, channels: 4 } })
+    await sharp(rgba, {
+      raw: { width: ditherWidth, height: ditherHeight, channels: 4 },
+    })
       .resize(outWidth, outHeight, { kernel: sharp.kernel.nearest })
       .png({ compressionLevel: 9 })
       .toFile(filePath);
-    presetResults.atkinson = { fileName, filePath, bytes: fs.statSync(filePath).size };
+    presetResults.atkinson = {
+      fileName,
+      filePath,
+      bytes: fs.statSync(filePath).size,
+    };
   }
 
   // 3. Stochastic blue-noise FM + organic paper fiber modulation (fine, hazy, organic)
   {
-    const rgba = writeSubcutisTriToneBuffer(ditherWidth, ditherHeight, (x, y, idx) => {
-      const lum = dData[idx] / 255;
-      const wave = 0.032 * (Math.sin(x * 0.065 + y * 0.041) * 0.6 + Math.cos(x * 0.031 - y * 0.053) * 0.4);
-      const threshold = clamp01(blueNoise[(y & 63) * 64 + (x & 63)] + wave);
-      if (lum > threshold + 0.11) return 2;
-      if (lum > threshold - 0.06) return 1;
-      return 0;
-    });
-    const fileName = 'subcutis-dither-stochastic.png';
+    const rgba = writeSubcutisTriToneBuffer(
+      ditherWidth,
+      ditherHeight,
+      (x, y, idx) => {
+        const lum = dData[idx] / 255;
+        const wave =
+          0.032 *
+          (Math.sin(x * 0.065 + y * 0.041) * 0.6 +
+            Math.cos(x * 0.031 - y * 0.053) * 0.4);
+        const threshold = clamp01(blueNoise[(y & 63) * 64 + (x & 63)] + wave);
+        if (lum > threshold + 0.11) return 2;
+        if (lum > threshold - 0.06) return 1;
+        return 0;
+      },
+    );
+    const fileName = "subcutis-dither-stochastic.png";
     const filePath = path.join(outDir, fileName);
-    await sharp(rgba, { raw: { width: ditherWidth, height: ditherHeight, channels: 4 } })
+    await sharp(rgba, {
+      raw: { width: ditherWidth, height: ditherHeight, channels: 4 },
+    })
       .resize(outWidth, outHeight, { kernel: sharp.kernel.nearest })
       .png({ compressionLevel: 9 })
       .toFile(filePath);
-    presetResults.stochastic = { fileName, filePath, bytes: fs.statSync(filePath).size };
+    presetResults.stochastic = {
+      fileName,
+      filePath,
+      bytes: fs.statSync(filePath).size,
+    };
   }
 
-  const chosen = normalizePreset(defaultPreset, 'bayer');
-  const fallbackPath = path.join(outDir, 'subcutis-dither-fallback.png');
+  const chosen = normalizePreset(defaultPreset, "bayer");
+  const fallbackPath = path.join(outDir, "subcutis-dither-fallback.png");
   fs.copyFileSync(presetResults[chosen].filePath, fallbackPath);
 
   return {
@@ -871,15 +1125,15 @@ export async function renderRedonInfinityProofs({
   crop,
   widths,
   outDir,
-  outputBase = 'redon-infinity',
-  proofs = ['noir', 'negative', 'lunar'],
+  outputBase = "redon-infinity",
+  proofs = ["noir", "negative", "lunar"],
   quality = 88,
   alphaQuality = 88,
 }) {
-  const obsidianRgb = [13, 12, 11];   // #0D0C0B
-  const paperRgb = [224, 218, 208];   // archival warm stone highlight
-  const charcoalRgb = [17, 15, 14];   // authentic lithographic noir black
-  const slateRgb = [74, 70, 65];      // nocturnal twilight cloud slate
+  const obsidianRgb = [13, 12, 11]; // #0D0C0B
+  const paperRgb = [224, 218, 208]; // archival warm stone highlight
+  const charcoalRgb = [17, 15, 14]; // authentic lithographic noir black
+  const slateRgb = [74, 70, 65]; // nocturnal twilight cloud slate
   const silverLightRgb = [228, 223, 214]; // moonlight highlight (#E4DFD6)
 
   const results = {};
@@ -898,9 +1152,25 @@ export async function renderRedonInfinityProofs({
       lineBoost: 0,
     });
 
-    const localBroad = boxBlurGray(tones, width, height, Math.max(10, Math.round(width * 0.028)));
-    const localFine = boxBlurGray(tones, width, height, Math.max(2, Math.round(width * 0.004)));
-    const crayonField = computeCrayonTextureField(tones, localFine, width, height, Math.max(8, Math.round(width * 0.02)));
+    const localBroad = boxBlurGray(
+      tones,
+      width,
+      height,
+      Math.max(10, Math.round(width * 0.028)),
+    );
+    const localFine = boxBlurGray(
+      tones,
+      width,
+      height,
+      Math.max(2, Math.round(width * 0.004)),
+    );
+    const crayonField = computeCrayonTextureField(
+      tones,
+      localFine,
+      width,
+      height,
+      Math.max(8, Math.round(width * 0.02)),
+    );
 
     for (const proof of proofs) {
       const rgba = Buffer.alloc(width * height * 4);
@@ -908,7 +1178,10 @@ export async function renderRedonInfinityProofs({
         const v = y / height;
         const row = y * width;
         // 仅在最外缘柔和融入 #0D0C0B，保持中间天空、眼球、悬索与地平线完全连贯
-        const edgeY = Math.min(smoothstep(0.0, 0.10, v), smoothstep(0.0, 0.11, 1 - v));
+        const edgeY = Math.min(
+          smoothstep(0.0, 0.1, v),
+          smoothstep(0.0, 0.11, 1 - v),
+        );
         const horizonNear = 1 - smoothstep(0.0, 0.06, Math.abs(v - 0.728));
         const earthWeight = smoothstep(0.715, 0.752, v);
         const skyWeight = 1 - earthWeight;
@@ -918,7 +1191,10 @@ export async function renderRedonInfinityProofs({
           const i = row + x;
           const t = tones[i];
           const detail = t - localFine[i];
-          const edgeX = Math.min(smoothstep(0.0, 0.11, u), smoothstep(0.0, 0.11, 1 - u));
+          const edgeX = Math.min(
+            smoothstep(0.0, 0.11, u),
+            smoothstep(0.0, 0.11, 1 - u),
+          );
           const melt = clamp01(edgeX * edgeY);
 
           let r;
@@ -926,13 +1202,17 @@ export async function renderRedonInfinityProofs({
           let b;
           let alpha = 255;
 
-          if (proof === 'noir') {
-            const calibrated = clamp01(smoothstep(0.04, 0.96, t + detail * 0.14));
+          if (proof === "noir") {
+            const calibrated = clamp01(
+              smoothstep(0.04, 0.96, t + detail * 0.14),
+            );
             [r, g, b] = mixRgb(charcoalRgb, paperRgb, calibrated);
             alpha = 255;
-          } else if (proof === 'negative') {
+          } else if (proof === "negative") {
             const inv = clamp01(Math.pow(1 - t, 1.15) - detail * 0.22);
-            const fade = Math.min(smoothstep(0.0, 0.05, u), smoothstep(0.0, 0.05, 1 - u)) * Math.min(smoothstep(0.0, 0.05, v), smoothstep(0.0, 0.06, 1 - v));
+            const fade =
+              Math.min(smoothstep(0.0, 0.05, u), smoothstep(0.0, 0.05, 1 - u)) *
+              Math.min(smoothstep(0.0, 0.05, v), smoothstep(0.0, 0.06, 1 - v));
             const sig = inv * fade;
             [r, g, b] = mixRgb(obsidianRgb, silverLightRgb, sig);
             alpha = Math.round(smoothstep(0.015, 0.14, sig) * 255);
@@ -941,11 +1221,14 @@ export async function renderRedonInfinityProofs({
             const strokeStrength = Math.max(0, localBroad[i] - t);
             // 用平滑、宽幅的大气包络（随水平与天顶缓慢消散）配合石版画原有纸纹颗粒打破一切几何边界
             const radialX = (u - 0.48) / 0.42;
-            const radialSkyY = (v - 0.46) / 0.40;
-            const skyAtmosphere = Math.exp(-(radialX * radialX + radialSkyY * radialSkyY));
-            const horizonSoftX = smoothstep(0.0, 0.24, u) * smoothstep(0.0, 0.28, 1 - u);
+            const radialSkyY = (v - 0.46) / 0.4;
+            const skyAtmosphere = Math.exp(
+              -(radialX * radialX + radialSkyY * radialSkyY),
+            );
+            const horizonSoftX =
+              smoothstep(0.0, 0.24, u) * smoothstep(0.0, 0.28, 1 - u);
             const skyMistBreakup = clamp01(
-              skyAtmosphere * (0.42 + 0.58 * (1 - smoothstep(0.66, 0.90, t))) +
+              skyAtmosphere * (0.42 + 0.58 * (1 - smoothstep(0.66, 0.9, t))) +
                 crayonField[i] * 2.6 +
                 detail * 0.45,
             );
@@ -953,37 +1236,55 @@ export async function renderRedonInfinityProofs({
             // 眼球 sclera（收束在眼睑内缘，既保留完整月牙眼白高光又不在睫毛外生出人工光圈）
             const eyeApertureX = (u - 0.495) / 0.125;
             const eyeApertureY = (v - 0.246) / 0.092;
-            const insideScleraAperture = Math.exp(-(eyeApertureX * eyeApertureX + eyeApertureY * eyeApertureY));
-            const scleraHighlight = smoothstep(0.68, 0.90, t) * insideScleraAperture;
+            const insideScleraAperture = Math.exp(
+              -(eyeApertureX * eyeApertureX + eyeApertureY * eyeApertureY),
+            );
+            const scleraHighlight =
+              smoothstep(0.68, 0.9, t) * insideScleraAperture;
 
             // 让悬挂细索在暗空薄雾上保持精细暗刻轮廓，周围云隙带出宽幅自然微光
-            const cloudGlow = smoothstep(0.40, 0.80, localBroad[i]) * (0.24 + 0.76 * smoothstep(0.24, 0.68, t));
+            const cloudGlow =
+              smoothstep(0.4, 0.8, localBroad[i]) *
+              (0.24 + 0.76 * smoothstep(0.24, 0.68, t));
             const skyInkDark = smoothstep(0.07, 0.34, t);
-            const cordGondolaCorridor = Math.exp(-(((u - 0.49) / 0.22) ** 2 + ((v - 0.48) / 0.16) ** 2));
-            const cordBackdrop = cordGondolaCorridor * smoothstep(0.30, 0.86, t) * 0.34;
+            const cordGondolaCorridor = Math.exp(
+              -(((u - 0.49) / 0.22) ** 2 + ((v - 0.48) / 0.16) ** 2),
+            );
+            const cordBackdrop =
+              cordGondolaCorridor * smoothstep(0.3, 0.86, t) * 0.34;
 
             const horizonCloudLeft =
-              Math.exp(-(((u - 0.16) / 0.15) ** 2 + ((v - 0.712) / 0.045) ** 2)) *
+              Math.exp(
+                -(((u - 0.16) / 0.15) ** 2 + ((v - 0.712) / 0.045) ** 2),
+              ) *
               smoothstep(0.45, 0.82, t) *
               horizonSoftX;
 
             const skyCalibrated = clamp01(
               scleraHighlight * 0.98 +
-                (cloudGlow * 0.30 * skyMistBreakup + cordBackdrop + horizonCloudLeft * 0.72 + Math.max(0, detail) * 0.30) *
+                (cloudGlow * 0.3 * skyMistBreakup +
+                  cordBackdrop +
+                  horizonCloudLeft * 0.72 +
+                  Math.max(0, detail) * 0.3) *
                   (0.12 + 0.88 * skyInkDark),
             );
 
             // 地平线与前景沼泽：深黑土地直接落入 #0D0C0B，仅月光照亮的芦苇、远岸地平线及微波自然浮现后柔和溶入两侧边缘
-            const horizonLineGleam = horizonNear * smoothstep(0.38, 0.82, t) * 0.48 * horizonSoftX;
-            const reedMoonlight = smoothstep(0.55, 0.86, t) * 0.84 + Math.max(0, detail) * 0.38;
-            const earthBottomFade = smoothstep(0.0, 0.20, 1 - v);
+            const horizonLineGleam =
+              horizonNear * smoothstep(0.38, 0.82, t) * 0.48 * horizonSoftX;
+            const reedMoonlight =
+              smoothstep(0.55, 0.86, t) * 0.84 + Math.max(0, detail) * 0.38;
+            const earthBottomFade = smoothstep(0.0, 0.2, 1 - v);
             const earthCalibrated = clamp01(
-              (reedMoonlight * horizonSoftX * earthBottomFade + horizonLineGleam) *
-                (0.20 + 0.80 * smoothstep(0.16, 0.42, t)) +
+              (reedMoonlight * horizonSoftX * earthBottomFade +
+                horizonLineGleam) *
+                (0.2 + 0.8 * smoothstep(0.16, 0.42, t)) +
                 strokeStrength * 0.24 * horizonNear * horizonSoftX,
             );
 
-            const finalLum = clamp01(skyCalibrated * skyWeight + earthCalibrated * earthWeight);
+            const finalLum = clamp01(
+              skyCalibrated * skyWeight + earthCalibrated * earthWeight,
+            );
             [r, g, b] =
               finalLum < 0.36
                 ? mixRgb(obsidianRgb, slateRgb, finalLum / 0.36)
@@ -991,16 +1292,33 @@ export async function renderRedonInfinityProofs({
 
             // 透明边界柔和贴合真实有效明度与宽幅左右/上下溶边，完全融入 #0D0C0B
             const naturalRim =
-              smoothstep(0.0, 0.20, u) *
+              smoothstep(0.0, 0.2, u) *
               smoothstep(0.0, 0.28, 1 - u) *
               smoothstep(0.0, 0.12, v) *
               smoothstep(0.0, 0.18, 1 - v);
-            const skyPresence = Math.max(skyAtmosphere * (0.24 + 0.76 * smoothstep(0.02, 0.25, skyCalibrated)), horizonNear * horizonSoftX * 0.65);
+            const skyPresence = Math.max(
+              skyAtmosphere *
+                (0.24 + 0.76 * smoothstep(0.02, 0.25, skyCalibrated)),
+              horizonNear * horizonSoftX * 0.65,
+            );
             alpha = Math.round(
               clamp01(
-                skyWeight * smoothstep(0.015, 0.16, skyCalibrated + crayonField[i] * 0.55) * naturalRim +
-                  skyWeight * skyPresence * cordGondolaCorridor * naturalRim * 0.82 +
-                  earthWeight * smoothstep(0.015, 0.14, earthCalibrated) * earthBottomFade * horizonSoftX,
+                skyWeight *
+                  smoothstep(
+                    0.015,
+                    0.16,
+                    skyCalibrated + crayonField[i] * 0.55,
+                  ) *
+                  naturalRim +
+                  skyWeight *
+                    skyPresence *
+                    cordGondolaCorridor *
+                    naturalRim *
+                    0.82 +
+                  earthWeight *
+                    smoothstep(0.015, 0.14, earthCalibrated) *
+                    earthBottomFade *
+                    horizonSoftX,
               ) * 255,
             );
           }
@@ -1077,7 +1395,7 @@ function extractGeodesicScleraMask(tones, width, height) {
   const sealR = Math.max(1, Math.round(width * 0.0018));
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      if (tones[y * width + x] < 0.60) {
+      if (tones[y * width + x] < 0.6) {
         for (let dy = -sealR; dy <= sealR; dy++) {
           const yy = y + dy;
           if (yy < 0 || yy >= height) continue;
@@ -1154,15 +1472,30 @@ function extractGeodesicScleraMask(tones, width, height) {
           visited[p - 1] = 1;
           comp.push(p - 1);
         }
-        if (x + 1 < width && !outside[p + 1] && !inkWall[p + 1] && !visited[p + 1]) {
+        if (
+          x + 1 < width &&
+          !outside[p + 1] &&
+          !inkWall[p + 1] &&
+          !visited[p + 1]
+        ) {
           visited[p + 1] = 1;
           comp.push(p + 1);
         }
-        if (y > 0 && !outside[p - width] && !inkWall[p - width] && !visited[p - width]) {
+        if (
+          y > 0 &&
+          !outside[p - width] &&
+          !inkWall[p - width] &&
+          !visited[p - width]
+        ) {
           visited[p - width] = 1;
           comp.push(p - width);
         }
-        if (y + 1 < height && !outside[p + width] && !inkWall[p + width] && !visited[p + width]) {
+        if (
+          y + 1 < height &&
+          !outside[p + width] &&
+          !inkWall[p + width] &&
+          !visited[p + width]
+        ) {
           visited[p + width] = 1;
           comp.push(p + width);
         }
@@ -1204,7 +1537,12 @@ function extractGeodesicScleraMask(tones, width, height) {
       rawMask[i] = 1 - smoothstep(0, maxSteps, geoDist[i]);
     }
   }
-  return integralBlurGray(rawMask, width, height, Math.max(2, Math.round(width * 0.0022)));
+  return integralBlurGray(
+    rawMask,
+    width,
+    height,
+    Math.max(2, Math.round(width * 0.0022)),
+  );
 }
 
 /**
@@ -1220,9 +1558,18 @@ function computeTrappedIntersticeField(tones, width, height) {
     for (let x = stepD; x < width - stepD; x++) {
       const i = row + x;
       const hPair = Math.min(0.75 - tones[i - stepD], 0.75 - tones[i + stepD]);
-      const vPair = Math.min(0.75 - tones[i - stepD * width], 0.75 - tones[i + stepD * width]);
-      const d1Pair = Math.min(0.75 - tones[i - stepD * width - stepD], 0.75 - tones[i + stepD * width + stepD]);
-      const d2Pair = Math.min(0.75 - tones[i - stepD * width + stepD], 0.75 - tones[i + stepD * width - stepD]);
+      const vPair = Math.min(
+        0.75 - tones[i - stepD * width],
+        0.75 - tones[i + stepD * width],
+      );
+      const d1Pair = Math.min(
+        0.75 - tones[i - stepD * width - stepD],
+        0.75 - tones[i + stepD * width + stepD],
+      );
+      const d2Pair = Math.min(
+        0.75 - tones[i - stepD * width + stepD],
+        0.75 - tones[i + stepD * width - stepD],
+      );
       slit[i] = clamp01(Math.max(hPair, vPair, d1Pair, d2Pair) * 3.0);
     }
   }
@@ -1241,13 +1588,13 @@ export async function renderRedonAflameSpectralPlate({
   crop,
   widths,
   outDir,
-  outputBase = 'subcutis-aflame',
+  outputBase = "subcutis-aflame",
   quality = 88,
   alphaQuality = 88,
 }) {
-  const abyssRgb = [7, 6, 6];           // #070606
-  const mistRgb = [74, 70, 65];         // charcoal smoke midtone
-  const boneRgb = [235, 230, 223];      // #EBE6DF spectral silver highlight
+  const abyssRgb = [7, 6, 6]; // #070606
+  const mistRgb = [74, 70, 65]; // charcoal smoke midtone
+  const boneRgb = [235, 230, 223]; // #EBE6DF spectral silver highlight
 
   const outputs = [];
   for (const w of widths) {
@@ -1265,8 +1612,19 @@ export async function renderRedonAflameSpectralPlate({
     });
 
     const scleraMask = extractGeodesicScleraMask(tones, width, height);
-    const microBlur = integralBlurGray(tones, width, height, Math.max(2, Math.round(width * 0.0022)));
-    const localGrain = computeCrayonTextureField(tones, microBlur, width, height, Math.max(2, Math.round(width * 0.0032)));
+    const microBlur = integralBlurGray(
+      tones,
+      width,
+      height,
+      Math.max(2, Math.round(width * 0.0022)),
+    );
+    const localGrain = computeCrayonTextureField(
+      tones,
+      microBlur,
+      width,
+      height,
+      Math.max(2, Math.round(width * 0.0032)),
+    );
     const trappedSlits = computeTrappedIntersticeField(tones, width, height);
     const rgba = Buffer.alloc(width * height * 4);
 
@@ -1283,22 +1641,34 @@ export async function renderRedonAflameSpectralPlate({
         const outerMelt = edgeX * edgeY;
 
         // 1. 眼球内部虹膜与下弧交叉阴影自然连续明暗，保留立体球面质感，无任何几何黑色凹陷
-        const scleraTone = clamp01(scleraMask[i] * Math.pow(smoothstep(0.18, 0.96, t), 1.32));
+        const scleraTone = clamp01(
+          scleraMask[i] * Math.pow(smoothstep(0.18, 0.96, t), 1.32),
+        );
 
         // 2. 真实碳粉烟云、交叉排线、山岩刻面与放射状刻痕缝隙（零外部轮廓平滑光晕）
         const darkInkKeep = smoothstep(0.06, 0.24, t);
         const charcoalGrain = clamp01(localGrain[i] * 11.5);
         const shadedAtmosphere =
-          smoothstep(0.22, 0.76, t) * clamp01((0.77 - t) * 2.2) * (0.36 + charcoalGrain * 0.64);
-        const slitHighlight = trappedSlits[i] * smoothstep(0.32, 0.86, t) * charcoalGrain * 0.62;
-        const sharpChalk = Math.max(0, hi) * clamp01(charcoalGrain * 1.4 + trappedSlits[i]) * 1.65;
+          smoothstep(0.22, 0.76, t) *
+          clamp01((0.77 - t) * 2.2) *
+          (0.36 + charcoalGrain * 0.64);
+        const slitHighlight =
+          trappedSlits[i] * smoothstep(0.32, 0.86, t) * charcoalGrain * 0.62;
+        const sharpChalk =
+          Math.max(0, hi) *
+          clamp01(charcoalGrain * 1.4 + trappedSlits[i]) *
+          1.65;
 
         const nonSclera =
           (1 - scleraMask[i]) *
-          ((shadedAtmosphere * 0.68 + slitHighlight + sharpChalk) * (0.14 + 0.86 * darkInkKeep));
+          ((shadedAtmosphere * 0.68 + slitHighlight + sharpChalk) *
+            (0.14 + 0.86 * darkInkKeep));
 
         const rawLum = Math.max(scleraTone, nonSclera);
-        const rimBreak = outerMelt < 0.99 ? clamp01(outerMelt * (0.85 + Math.min(0.35, charcoalGrain * 0.35))) : 1.0;
+        const rimBreak =
+          outerMelt < 0.99
+            ? clamp01(outerMelt * (0.85 + Math.min(0.35, charcoalGrain * 0.35)))
+            : 1.0;
         const lum = clamp01(rawLum * rimBreak);
 
         const [r, g, b] =
@@ -1321,7 +1691,13 @@ export async function renderRedonAflameSpectralPlate({
       .webp({ quality, alphaQuality, smartSubsample: false })
       .toFile(outPath);
 
-    outputs.push({ outName, outPath, width, height, bytes: fs.statSync(outPath).size });
+    outputs.push({
+      outName,
+      outPath,
+      width,
+      height,
+      bytes: fs.statSync(outPath).size,
+    });
   }
   return outputs;
 }

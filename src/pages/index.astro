@@ -1,13 +1,13 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import Hero from '../components/home/Hero.astro';
-import SelectedProjects from '../components/home/SelectedProjects.astro';
-import Experience from '../components/home/Experience.astro';
-import RecentWriting from '../components/home/RecentWriting.astro';
-import ArtInterlude from '../components/home/ArtInterlude.astro';
-import NightFolio from '../components/home/NightFolio.astro';
-import { siteConfig } from '../config/site';
-import { getPublishedPosts, getPublishedProjects } from '../lib/content';
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Hero from "../components/home/Hero.astro";
+import SelectedProjects from "../components/home/SelectedProjects.astro";
+import Experience from "../components/home/Experience.astro";
+import RecentWriting from "../components/home/RecentWriting.astro";
+import ArtInterlude from "../components/home/ArtInterlude.astro";
+import NightFolio from "../components/home/NightFolio.astro";
+import { siteConfig } from "../config/site";
+import { getPublishedPosts, getPublishedProjects } from "../lib/content";
 
 const [projects, posts] = await Promise.all([
   getPublishedProjects(),

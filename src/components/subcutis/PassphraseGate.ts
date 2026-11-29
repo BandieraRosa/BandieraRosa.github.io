@@ -12,13 +12,13 @@ export class PassphraseGateController {
 
   constructor(root: HTMLElement, callbacks: GateCallbacks) {
     this.root = root;
-    const form = root.querySelector<HTMLFormElement>('#suture-form');
-    const input = root.querySelector<HTMLInputElement>('#suture-passphrase');
-    const submitBtn = root.querySelector<HTMLButtonElement>('#suture-submit');
-    const statusEl = root.querySelector<HTMLElement>('#suture-status');
+    const form = root.querySelector<HTMLFormElement>("#suture-form");
+    const input = root.querySelector<HTMLInputElement>("#suture-passphrase");
+    const submitBtn = root.querySelector<HTMLButtonElement>("#suture-submit");
+    const statusEl = root.querySelector<HTMLElement>("#suture-status");
 
     if (!form || !input || !submitBtn || !statusEl) {
-      throw new Error('门禁界面关键节点缺失');
+      throw new Error("门禁界面关键节点缺失");
     }
 
     this.form = form;
@@ -26,12 +26,12 @@ export class PassphraseGateController {
     this.submitBtn = submitBtn;
     this.statusEl = statusEl;
 
-    this.form.addEventListener('submit', async (ev) => {
+    this.form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
       if (this.busy) return;
       const value = this.input.value;
       if (value.length === 0) {
-        this.setStatus('ACCESS DENIED — 请输入有效口令。', 'error');
+        this.setStatus("ACCESS DENIED — 请输入有效口令。", "error");
         this.input.focus();
         return;
       }
@@ -41,7 +41,7 @@ export class PassphraseGateController {
         await callbacks.onSubmitPassphrase(value);
       } finally {
         // 无论成功或失败均清空输入引用，不在表单保留口令
-        this.input.value = '';
+        this.input.value = "";
         this.setBusy(false);
       }
     });
@@ -49,16 +49,19 @@ export class PassphraseGateController {
 
   show(): void {
     this.root.hidden = false;
-    this.input.value = '';
+    this.input.value = "";
     this.setBusy(false);
   }
 
   hide(): void {
-    this.input.value = '';
+    this.input.value = "";
     this.root.hidden = true;
   }
 
-  setStatus(message: string, tone: 'idle' | 'pending' | 'error' = 'idle'): void {
+  setStatus(
+    message: string,
+    tone: "idle" | "pending" | "error" = "idle",
+  ): void {
     this.statusEl.textContent = message;
     this.statusEl.dataset.tone = tone;
   }
@@ -71,6 +74,6 @@ export class PassphraseGateController {
     this.busy = busy;
     this.input.disabled = busy;
     this.submitBtn.disabled = busy;
-    this.submitBtn.textContent = busy ? 'VERIFYING...' : 'ENTER';
+    this.submitBtn.textContent = busy ? "VERIFYING..." : "ENTER";
   }
 }

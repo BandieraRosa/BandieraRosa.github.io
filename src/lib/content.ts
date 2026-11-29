@@ -1,24 +1,25 @@
-import { getCollection, type CollectionEntry } from 'astro:content';
+import { getCollection, type CollectionEntry } from "astro:content";
 
-export type PublicPostEntry = CollectionEntry<'tech'> | CollectionEntry<'essays'>;
-export type ProjectEntry = CollectionEntry<'projects'>;
+export type PublicPostEntry =
+  CollectionEntry<"tech"> | CollectionEntry<"essays">;
+export type ProjectEntry = CollectionEntry<"projects">;
 
 export function formatDateDot(date: Date): string {
   const year = date.getUTCFullYear();
-  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(date.getUTCDate()).padStart(2, '0');
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(date.getUTCDate()).padStart(2, "0");
   return `${year}.${month}.${day}`;
 }
 
 export async function getPublishedProjects(): Promise<ProjectEntry[]> {
-  const entries = await getCollection('projects', ({ data }) => !data.draft);
+  const entries = await getCollection("projects", ({ data }) => !data.draft);
   return entries.sort((a, b) => a.data.order - b.data.order);
 }
 
 export async function getPublishedPosts(): Promise<PublicPostEntry[]> {
   const [techEntries, essayEntries] = await Promise.all([
-    getCollection('tech', ({ data }) => !data.draft),
-    getCollection('essays', ({ data }) => !data.draft),
+    getCollection("tech", ({ data }) => !data.draft),
+    getCollection("essays", ({ data }) => !data.draft),
   ]);
 
   const seenSlugs = new Set<string>();
@@ -45,5 +46,5 @@ export function getAllTags(posts: PublicPostEntry[]): string[] {
       set.add(tag);
     }
   }
-  return Array.from(set).sort((a, b) => a.localeCompare(b, 'zh-CN'));
+  return Array.from(set).sort((a, b) => a.localeCompare(b, "zh-CN"));
 }

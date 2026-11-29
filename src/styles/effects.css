@@ -117,10 +117,12 @@ html.is-theme-switching *::after {
     opacity: 1;
     transform: translateX(0);
   }
+
   45% {
     opacity: 0.72;
     transform: translateX(-4px);
   }
+
   100% {
     opacity: 0.2;
     transform: translateX(6px);
@@ -153,6 +155,7 @@ html.is-theme-switching *::after {
     -webkit-mask-position: 0% 0%;
     mask-position: 0% 0%;
   }
+
   to {
     -webkit-mask-position: 100% 0%;
     mask-position: 100% 0%;
@@ -164,6 +167,7 @@ html.is-theme-switching *::after {
     -webkit-mask-position: 100% 0%;
     mask-position: 100% 0%;
   }
+
   to {
     -webkit-mask-position: 0% 0%;
     mask-position: 0% 0%;
@@ -174,6 +178,7 @@ html.is-theme-switching *::after {
   from {
     mask-position: 0% 0%, 0px 0px, 0% 0%;
   }
+
   to {
     mask-position: 100% 0%, 0px 0px, 100% 0%;
   }
@@ -183,12 +188,14 @@ html.is-theme-switching *::after {
   from {
     mask-position: 100% 0%, 0px 0px, 100% 0%;
   }
+
   to {
     mask-position: 0% 0%, 0px 0px, 0% 0%;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
+
   html:is(:active-view-transition-type(theme-to-night), :active-view-transition-type(theme-to-day), [data-vt-dir="to-night"], [data-vt-dir="to-day"])::view-transition,
   html:is(:active-view-transition-type(theme-to-night), :active-view-transition-type(theme-to-day), [data-vt-dir="to-night"], [data-vt-dir="to-day"])::view-transition-group(root),
   html:is(:active-view-transition-type(theme-to-night), :active-view-transition-type(theme-to-day), [data-vt-dir="to-night"], [data-vt-dir="to-day"])::view-transition-image-pair(root),
@@ -269,6 +276,7 @@ html.is-theme-switching *::after {
 
 /* 减弱动态效果强制降级 */
 @media (prefers-reduced-motion: reduce) {
+
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {

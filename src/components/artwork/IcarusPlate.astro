@@ -1,6 +1,6 @@
 ---
-import { artworks } from '../../config/artworks';
-import HiddenHotspot from './HiddenHotspot.astro';
+import { artworks } from "../../config/artworks";
+import HiddenHotspot from "./HiddenHotspot.astro";
 
 const meta = artworks.icarus;
 ---
@@ -40,7 +40,10 @@ const meta = artworks.icarus;
     )}
   </div>
 
-  <figcaption class="icarus-day-caption font-mono-meta text-xs text-[#FFF8EF]" lang="en">
+  <figcaption
+    class="icarus-day-caption font-mono-meta text-xs text-[#FFF8EF]"
+    lang="en"
+  >
     {meta.captionShort}
   </figcaption>
 </figure>

@@ -1,11 +1,11 @@
-import { sanitizeSubcutisHtml } from '../../lib/subcutis-markdown';
+import { sanitizeSubcutisHtml } from "../../lib/subcutis-markdown";
 import {
   SUBCUTIS_TAG_BITS,
   buildEnvelopeAadBytes,
   validateEnvelope,
   validateVaultPayload,
   type SubcutisVaultData,
-} from '../../lib/subcutis-protocol';
+} from "../../lib/subcutis-protocol";
 
 function toArrayBuffer(view: Uint8Array): ArrayBuffer {
   const copy = new Uint8Array(view.byteLength);
@@ -18,14 +18,15 @@ export async function decryptSubcutisEnvelope(
   passphrase: string,
 ): Promise<SubcutisVaultData> {
   if (!globalThis.isSecureContext || !globalThis.crypto?.subtle) {
-    throw new Error('INSECURE_CONTEXT');
+    throw new Error("INSECURE_CONTEXT");
   }
 
-  if (typeof passphrase !== 'string' || passphrase.length === 0) {
-    throw new Error('EMPTY_PASSPHRASE');
+  if (typeof passphrase !== "string" || passphrase.length === 0) {
+    throw new Error("EMPTY_PASSPHRASE");
   }
 
-  const { envelope, saltBytes, ivBytes, ciphertextBytes } = validateEnvelope(rawEnvelope);
+  const { envelope, saltBytes, ivBytes, ciphertextBytes } =
+    validateEnvelope(rawEnvelope);
   const aadBytes = buildEnvelopeAadBytes(envelope);
 
   const subtle = globalThis.crypto.subtle;
@@ -37,30 +38,30 @@ export async function decryptSubcutisEnvelope(
 
   try {
     baseKey = await subtle.importKey(
-      'raw',
+      "raw",
       toArrayBuffer(passBytes),
-      { name: 'PBKDF2' },
+      { name: "PBKDF2" },
       false,
-      ['deriveKey'],
+      ["deriveKey"],
     );
     passBytes.fill(0);
 
     aesKey = await subtle.deriveKey(
       {
-        name: 'PBKDF2',
+        name: "PBKDF2",
         salt: toArrayBuffer(saltBytes),
         iterations: envelope.kdf.iterations,
-        hash: 'SHA-256',
+        hash: "SHA-256",
       },
       baseKey,
-      { name: 'AES-GCM', length: envelope.cipher.keyBits },
+      { name: "AES-GCM", length: envelope.cipher.keyBits },
       false,
-      ['decrypt'],
+      ["decrypt"],
     );
 
     const decryptedBuf = await subtle.decrypt(
       {
-        name: 'AES-GCM',
+        name: "AES-GCM",
         iv: toArrayBuffer(ivBytes),
         additionalData: toArrayBuffer(aadBytes),
         tagLength: SUBCUTIS_TAG_BITS,
@@ -70,7 +71,9 @@ export async function decryptSubcutisEnvelope(
     );
 
     plainBytes = new Uint8Array(decryptedBuf);
-    const jsonText = new TextDecoder('utf-8', { fatal: true }).decode(plainBytes);
+    const jsonText = new TextDecoder("utf-8", { fatal: true }).decode(
+      plainBytes,
+    );
     const parsed = validateVaultPayload(JSON.parse(jsonText));
 
     // 客户端渲染前再次通过白名单净化 HTML

@@ -1,12 +1,14 @@
 ---
-import { formatDateDot, type PublicPostEntry } from '../../lib/content';
+import { formatDateDot, type PublicPostEntry } from "../../lib/content";
 
 interface Props {
   posts: PublicPostEntry[];
 }
 
 const { posts } = Astro.props;
-const featuredPosts = posts.filter((p) => p.data.featured && p.data.cover).slice(0, 2);
+const featuredPosts = posts
+  .filter((p) => p.data.featured && p.data.cover)
+  .slice(0, 2);
 const featuredIds = new Set(featuredPosts.map((p) => p.id));
 const listPosts = posts.filter((p) => !featuredIds.has(p.id));
 ---
@@ -20,7 +22,10 @@ const listPosts = posts.filter((p) => !featuredIds.has(p.id));
   <div class="site-container">
     <div class="section-header-row">
       <div>
-        <p class="font-mono-meta uppercase m-0 text-[var(--accent-text)]" lang="en">
+        <p
+          class="font-mono-meta uppercase m-0 text-[var(--accent-text)]"
+          lang="en"
+        >
           03 / WRITING
         </p>
         <h2 id="writing-heading" class="section-heading-display" lang="en">
@@ -28,7 +33,11 @@ const listPosts = posts.filter((p) => !featuredIds.has(p.id));
         </h2>
       </div>
 
-      <div class="flex flex-wrap items-center gap-4" role="group" aria-label="筛选文章分类">
+      <div
+        class="flex flex-wrap items-center gap-4"
+        role="group"
+        aria-label="筛选文章分类"
+      >
         <button
           type="button"
           class="writing-filter-tab is-active js-home-filter"
@@ -83,7 +92,9 @@ const listPosts = posts.filter((p) => !featuredIds.has(p.id));
 
             <header class="writing-feature-header">
               <div class="flex items-center gap-2.5 font-mono-meta text-xs text-[var(--text-muted)]">
-                <span class="uppercase text-[var(--accent-text)]" lang="en">{post.data.category}</span>
+                <span class="uppercase text-[var(--accent-text)]" lang="en">
+                  {post.data.category}
+                </span>
                 <span aria-hidden="true">·</span>
                 <time datetime={post.data.pubDate.toISOString()}>
                   {formatDateDot(post.data.pubDate)}
@@ -92,10 +103,10 @@ const listPosts = posts.filter((p) => !featuredIds.has(p.id));
 
               <h3
                 class:list={[
-                  'm-0 leading-snug break-words',
-                  post.data.category === 'essay'
-                    ? 'font-zh-heading-serif text-xl md:text-2xl font-normal'
-                    : 'font-zh-heading text-xl md:text-2xl font-semibold',
+                  "m-0 leading-snug break-words",
+                  post.data.category === "essay"
+                    ? "font-zh-heading-serif text-xl md:text-2xl font-normal"
+                    : "font-zh-heading text-xl md:text-2xl font-semibold",
                 ]}
               >
                 <a href={`/blog/${post.id}`} class="writing-feature-link">
@@ -121,20 +132,34 @@ const listPosts = posts.filter((p) => !featuredIds.has(p.id));
     )}
 
     {listPosts.length > 0 && (
-      <div id="home-writing-list" class:list={[featuredPosts.length > 0 && 'mt-10']}>
+      <div
+        id="home-writing-list"
+        class:list={[featuredPosts.length > 0 && "mt-10"]}
+      >
         {listPosts.map((post) => (
-          <article class="writing-row js-home-writing-item" data-category={post.data.category}>
-            <time class="font-mono-meta text-xs text-[var(--text-muted)]" datetime={post.data.pubDate.toISOString()}>
+          <article
+            class="writing-row js-home-writing-item"
+            data-category={post.data.category}
+          >
+            <time
+              class="font-mono-meta text-xs text-[var(--text-muted)]"
+              datetime={post.data.pubDate.toISOString()}
+            >
               {formatDateDot(post.data.pubDate)}
             </time>
-            <span class="font-mono-meta text-xs uppercase text-[var(--accent-text)] w-fit" lang="en">
+            <span
+              class="font-mono-meta text-xs uppercase text-[var(--accent-text)] w-fit"
+              lang="en"
+            >
               {post.data.category}
             </span>
             <div class="min-w-0">
               <h3
                 class:list={[
-                  'm-0 text-base leading-snug break-words',
-                  post.data.category === 'essay' ? 'font-zh-heading-serif font-normal' : 'font-medium',
+                  "m-0 text-base leading-snug break-words",
+                  post.data.category === "essay"
+                    ? "font-zh-heading-serif font-normal"
+                    : "font-medium",
                 ]}
               >
                 <a
@@ -147,7 +172,9 @@ const listPosts = posts.filter((p) => !featuredIds.has(p.id));
             </div>
             <div class="flex flex-wrap gap-2">
               {post.data.tags.slice(0, 3).map((tag) => (
-                <span class="font-mono-meta text-xs text-[var(--text-muted)]">#{tag}</span>
+                <span class="font-mono-meta text-xs text-[var(--text-muted)]">
+                  #{tag}
+                </span>
               ))}
             </div>
           </article>
@@ -155,60 +182,79 @@ const listPosts = posts.filter((p) => !featuredIds.has(p.id));
       </div>
     )}
 
-    <div id="home-writing-empty" class="hidden py-8 border-y border-[var(--border-hairline)]" role="status">
-      <p class="m-0 mb-3 text-sm text-[var(--text-muted)]">当前分类暂无公开文章。</p>
-      <button type="button" id="home-writing-reset" class="writing-filter-tab is-active" lang="en">
+    <div
+      id="home-writing-empty"
+      class="hidden py-8 border-y border-[var(--border-hairline)]"
+      role="status"
+    >
+      <p class="m-0 mb-3 text-sm text-[var(--text-muted)]">
+        当前分类暂无公开文章。
+      </p>
+      <button
+        type="button"
+        id="home-writing-reset"
+        class="writing-filter-tab is-active"
+        lang="en"
+      >
         RETURN TO ALL
       </button>
     </div>
 
     <div class="mt-8">
       <a href="/blog" class="hero-secondary-link" lang="en">
-        <span class="hero-secondary-link-text">VIEW ALL POSTS <span aria-hidden="true">→</span></span>
+        <span class="hero-secondary-link-text">
+          VIEW ALL POSTS <span aria-hidden="true">→</span>
+        </span>
       </a>
     </div>
   </div>
 </section>
 
 <script>
-  const filterBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.js-home-filter'));
-  const items = Array.from(document.querySelectorAll<HTMLElement>('.js-home-writing-item'));
-  const featuredContainer = document.getElementById('home-writing-featured');
-  const emptyBox = document.getElementById('home-writing-empty');
-  const resetBtn = document.getElementById('home-writing-reset');
+  const filterBtns = Array.from(
+    document.querySelectorAll<HTMLButtonElement>(".js-home-filter"),
+  );
+  const items = Array.from(
+    document.querySelectorAll<HTMLElement>(".js-home-writing-item"),
+  );
+  const featuredContainer = document.getElementById("home-writing-featured");
+  const emptyBox = document.getElementById("home-writing-empty");
+  const resetBtn = document.getElementById("home-writing-reset");
 
   function applyHomeFilter(cat: string) {
     let visibleCount = 0;
     let visibleFeatured = 0;
 
     items.forEach((item) => {
-      const match = cat === 'all' || item.dataset.category === cat;
-      item.style.display = match ? '' : 'none';
+      const match = cat === "all" || item.dataset.category === cat;
+      item.style.display = match ? "" : "none";
       if (match) {
         visibleCount++;
-        if (item.dataset.featured === 'true') visibleFeatured++;
+        if (item.dataset.featured === "true") visibleFeatured++;
       }
     });
 
     if (featuredContainer) {
-      featuredContainer.style.display = visibleFeatured > 0 ? '' : 'none';
+      featuredContainer.style.display = visibleFeatured > 0 ? "" : "none";
       featuredContainer.dataset.visibleCount = String(visibleFeatured);
     }
 
     filterBtns.forEach((btn) => {
       const active = btn.dataset.filter === cat;
-      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-      btn.classList.toggle('is-active', active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+      btn.classList.toggle("is-active", active);
     });
 
     if (emptyBox) {
-      emptyBox.classList.toggle('hidden', visibleCount > 0);
+      emptyBox.classList.toggle("hidden", visibleCount > 0);
     }
   }
 
   filterBtns.forEach((btn) => {
-    btn.addEventListener('click', () => applyHomeFilter(btn.dataset.filter || 'all'));
+    btn.addEventListener("click", () =>
+      applyHomeFilter(btn.dataset.filter || "all"),
+    );
   });
 
-  resetBtn?.addEventListener('click', () => applyHomeFilter('all'));
+  resetBtn?.addEventListener("click", () => applyHomeFilter("all"));
 </script>

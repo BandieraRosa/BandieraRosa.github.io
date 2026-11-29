@@ -1,7 +1,7 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import CaseStudyItem from '../../components/projects/CaseStudyItem.astro';
-import { getPublishedProjects } from '../../lib/content';
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import CaseStudyItem from "../../components/projects/CaseStudyItem.astro";
+import { getPublishedProjects } from "../../lib/content";
 
 const projects = await getPublishedProjects();
 ---
@@ -14,10 +14,15 @@ const projects = await getPublishedProjects();
     <div class="site-container">
       <header class="section-header-row">
         <div>
-          <p class="font-mono-meta uppercase m-0 text-[var(--accent-text)]" lang="en">
+          <p
+            class="font-mono-meta uppercase m-0 text-[var(--accent-text)]"
+            lang="en"
+          >
             INDEX / PROJECTS
           </p>
-          <h1 class="section-heading-display" lang="en">Projects.</h1>
+          <h1 class="section-heading-display" lang="en">
+            Projects.
+          </h1>
         </div>
         <span class="font-mono-meta text-xs text-[var(--text-muted)]" lang="en">
           {projects.length} PUBLISHED WORKS

@@ -1,7 +1,7 @@
 ---
-import { render } from 'astro:content';
-import ArticleLayout from '../../layouts/ArticleLayout.astro';
-import { getPublishedPosts } from '../../lib/content';
+import { render } from "astro:content";
+import ArticleLayout from "../../layouts/ArticleLayout.astro";
+import { getPublishedPosts } from "../../lib/content";
 
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
@@ -14,7 +14,7 @@ export async function getStaticPaths() {
 const { post } = Astro.props;
 const { Content, headings } = await render(post);
 const showToc =
-  post.data.toc !== undefined ? post.data.toc : post.data.category === 'tech';
+  post.data.toc !== undefined ? post.data.toc : post.data.category === "tech";
 ---
 
 <ArticleLayout

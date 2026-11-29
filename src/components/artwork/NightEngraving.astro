@@ -1,11 +1,15 @@
 ---
-import { artworks } from '../../config/artworks';
-import HiddenHotspot from './HiddenHotspot.astro';
+import { artworks } from "../../config/artworks";
+import HiddenHotspot from "./HiddenHotspot.astro";
 
 const meta = artworks.nessus;
 ---
 
-<figure class="hercules-night-figure m-0 w-full" data-art-stage="nessus" data-magnetic-zone>
+<figure
+  class="hercules-night-figure m-0 w-full"
+  data-art-stage="nessus"
+  data-magnetic-zone
+>
   <div class="relative bg-transparent overflow-hidden magnetic-visual-inner">
     <img
       src="/assets/engravings/hercules-night-960.webp"
@@ -28,7 +32,10 @@ const meta = artworks.nessus;
     )}
   </div>
 
-  <figcaption class="mt-3 font-mono-meta text-xs text-[var(--text-muted)] tracking-[0.08em]" lang="en">
+  <figcaption
+    class="mt-3 font-mono-meta text-xs text-[var(--text-muted)] tracking-[0.08em]"
+    lang="en"
+  >
     {meta.captionShort}
   </figcaption>
 </figure>

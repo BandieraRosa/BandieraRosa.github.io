@@ -1,7 +1,8 @@
 ---
-import { render } from 'astro:content';
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import { getPublishedProjects } from '../../lib/content';
+import "katex/dist/katex.min.css";
+import { render } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getPublishedProjects } from "../../lib/content";
 
 export async function getStaticPaths() {
   const projects = await getPublishedProjects();
@@ -15,16 +16,23 @@ const { project } = Astro.props;
 const { Content } = await render(project);
 ---
 
-<BaseLayout title={`${project.data.title} — Bandiera`} description={project.data.summary}>
+<BaseLayout
+  title={`${project.data.title} — Bandiera`}
+  description={project.data.summary}
+>
   <article class="section-band border-b-0" data-pagefind-body>
     <div class="site-container">
       <header class="border-b border-[var(--border-hairline)] pb-8 mb-10">
         <div class="flex flex-wrap items-center gap-3 font-mono-meta text-xs text-[var(--text-muted)] mb-4">
-          <a href="/projects" class="no-underline hover:underline text-[var(--text-primary)]" lang="en">
+          <a
+            href="/projects"
+            class="no-underline hover:underline text-[var(--text-primary)]"
+            lang="en"
+          >
             ← PROJECTS
           </a>
           <span aria-hidden="true">/</span>
-          <span>NO. {String(project.data.order).padStart(2, '0')}</span>
+          <span>NO. {String(project.data.order).padStart(2, "0")}</span>
           <span aria-hidden="true">/</span>
           <span>{project.data.role}</span>
         </div>
@@ -38,7 +46,10 @@ const { Content } = await render(project);
         </p>
 
         <div class="mt-6 flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-[var(--border-hairline)]">
-          <ul class="case-study-stack list-none m-0 p-0 font-mono-meta text-xs text-[var(--text-muted)]" aria-label="项目技术栈">
+          <ul
+            class="case-study-stack list-none m-0 p-0 font-mono-meta text-xs text-[var(--text-muted)]"
+            aria-label="项目技术栈"
+          >
             {project.data.stack.map((tech) => (
               <li>{tech}</li>
             ))}
@@ -89,14 +100,22 @@ const { Content } = await render(project);
       )}
 
       {project.data.metrics.length > 0 && (
-        <section class="mb-10 border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5" aria-label="关键工程指标">
-          <p class="font-mono-meta uppercase text-xs text-[var(--accent-text)] m-0 mb-3" lang="en">
+        <section
+          class="mb-10 border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
+          aria-label="关键工程指标"
+        >
+          <p
+            class="font-mono-meta uppercase text-xs text-[var(--accent-text)] m-0 mb-3"
+            lang="en"
+          >
             KEY OUTCOMES
           </p>
           <ul class="list-none m-0 p-0 grid grid-cols-1 md:grid-cols-2 gap-2.5 text-sm">
             {project.data.metrics.map((metric) => (
               <li class="flex gap-2">
-                <span aria-hidden="true" class="text-[var(--accent-text)]">—</span>
+                <span aria-hidden="true" class="text-[var(--accent-text)]">
+                  —
+                </span>
                 <span>{metric}</span>
               </li>
             ))}

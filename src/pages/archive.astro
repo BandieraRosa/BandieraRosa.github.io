@@ -1,6 +1,10 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import { formatDateDot, getPublishedPosts, type PublicPostEntry } from '../lib/content';
+import BaseLayout from "../layouts/BaseLayout.astro";
+import {
+  formatDateDot,
+  getPublishedPosts,
+  type PublicPostEntry,
+} from "../lib/content";
 
 const posts = await getPublishedPosts();
 
@@ -14,15 +18,23 @@ for (const post of posts) {
 const years = Array.from(grouped.entries()).sort((a, b) => b[0] - a[0]);
 ---
 
-<BaseLayout title="Archive — Bandiera" description="按年份倒序排列的公开技术笔记与随笔时间索引。">
+<BaseLayout
+  title="Archive — Bandiera"
+  description="按年份倒序排列的公开技术笔记与随笔时间索引。"
+>
   <section class="section-band border-b-0" data-pagefind-body>
     <div class="site-container">
       <header class="section-header-row">
         <div>
-          <p class="font-mono-meta uppercase m-0 text-[var(--accent-text)]" lang="en">
+          <p
+            class="font-mono-meta uppercase m-0 text-[var(--accent-text)]"
+            lang="en"
+          >
             CHRONOLOGICAL INDEX
           </p>
-          <h1 class="section-heading-display" lang="en">Archive.</h1>
+          <h1 class="section-heading-display" lang="en">
+            Archive.
+          </h1>
         </div>
         <span class="font-mono-meta text-xs text-[var(--text-muted)]" lang="en">
           {posts.length} TOTAL ENTRIES
@@ -65,7 +77,10 @@ const years = Array.from(grouped.entries()).sort((a, b) => b[0] - a[0]);
                       </a>
                     </h3>
                     <span class="font-mono-meta text-xs text-[var(--text-muted)]">
-                      {entry.data.tags.slice(0, 2).map((t) => `#${t}`).join(' ')}
+                      {entry.data.tags
+                        .slice(0, 2)
+                        .map((t) => `#${t}`)
+                        .join(" ")}
                     </span>
                   </article>
                 ))}

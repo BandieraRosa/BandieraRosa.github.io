@@ -192,6 +192,7 @@
   .nav-desktop {
     display: none;
   }
+
   .nav-mobile-controls {
     display: flex;
   }
@@ -201,9 +202,11 @@
   .site-header-inner {
     gap: 0.4rem;
   }
+
   .nav-mobile-controls {
     gap: 0.25rem;
   }
+
   .nav-mobile-controls .nav-item-link,
   .nav-mobile-controls .nav-item-button {
     font-size: 0.66rem;
@@ -258,12 +261,12 @@
   pointer-events: none;
 }
 
-.hero-copy-col > div {
+.hero-copy-col>div {
   pointer-events: none;
 }
 
-.hero-title-day > span,
-.hero-title-night > span,
+.hero-title-day>span,
+.hero-title-night>span,
 .hero-copy-prose,
 .hero-cta-row {
   width: fit-content;
@@ -296,6 +299,7 @@
 }
 
 @media (min-width: 961px) {
+
   .hero-day-bleed,
   .icarus-day-figure {
     position: static;
@@ -316,10 +320,8 @@
     position: absolute;
     z-index: 2;
     inset-block-end: clamp(1.25rem, 2.5dvh, 2rem);
-    inset-inline-start: max(
-      clamp(20px, 5vw, 72px),
-      calc((100% - var(--container-max)) / 2 + clamp(20px, 5vw, 72px))
-    );
+    inset-inline-start: max(clamp(20px, 5vw, 72px),
+        calc((100% - var(--container-max)) / 2 + clamp(20px, 5vw, 72px)));
     pointer-events: auto;
   }
 }
@@ -531,6 +533,7 @@
 }
 
 @media (max-width: 767px) {
+
   .hero-title,
   :root[data-theme="night"] .hero-title {
     font-size: clamp(2.85rem, 11vw, 4.25rem);
@@ -687,7 +690,7 @@
   gap: 0.25rem 0.55rem;
 }
 
-.case-study-stack > li:not(:last-child)::after {
+.case-study-stack>li:not(:last-child)::after {
   content: "/";
   margin-left: 0.55rem;
   opacity: 0.45;
@@ -876,6 +879,7 @@
 }
 
 @media (max-width: 767px) {
+
   .writing-row,
   .writing-index-row {
     grid-template-columns: 1fr;
@@ -1050,9 +1054,11 @@
   .article-layout-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+
   .article-toc-aside {
     display: none;
   }
+
   .article-toc-mobile {
     display: block;
   }

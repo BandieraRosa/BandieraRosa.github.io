@@ -1,13 +1,17 @@
 ---
-import SubcutisLayout from '../../layouts/SubcutisLayout.astro';
-import { artworks } from '../../config/artworks';
+import SubcutisLayout from "../../layouts/SubcutisLayout.astro";
+import { artworks } from "../../config/artworks";
 
-const artMeta = artworks['subcutis-aflame'];
+const artMeta = artworks["subcutis-aflame"];
 ---
 
 <SubcutisLayout title="SUBCUTIS // VERIFY">
   <!-- 未解锁门禁界面（克制、静谧） -->
-  <section id="subcutis-gate-root" class="subcutis-gate-stage" aria-labelledby="suture-heading">
+  <section
+    id="subcutis-gate-root"
+    class="subcutis-gate-stage"
+    aria-labelledby="suture-heading"
+  >
     <a
       href="/"
       class="fixed top-5 left-5 font-mono-meta text-xs uppercase text-[var(--text-muted)] no-underline hover:text-[var(--text-primary)] hover:underline"
@@ -17,19 +21,33 @@ const artMeta = artworks['subcutis-aflame'];
     </a>
 
     <div class="subcutis-gate-box">
-      <p class="font-mono-meta text-xs uppercase text-[var(--text-muted)] m-0 mb-2" lang="en">
+      <p
+        class="font-mono-meta text-xs uppercase text-[var(--text-muted)] m-0 mb-2"
+        lang="en"
+      >
         PRIVATE INTERIOR
       </p>
-      <h1 id="suture-heading" class="font-display italic text-3xl text-[var(--text-primary)] m-0 mb-1" lang="en">
+      <h1
+        id="suture-heading"
+        class="font-display italic text-3xl text-[var(--text-primary)] m-0 mb-1"
+        lang="en"
+      >
         What remains beneath.
       </h1>
-      <p class="font-mono-meta text-xs uppercase text-[var(--text-muted)] m-0 mb-6" lang="en">
+      <p
+        class="font-mono-meta text-xs uppercase text-[var(--text-muted)] m-0 mb-6"
+        lang="en"
+      >
         SUBCUTIS // VERIFY
       </p>
 
       <form id="suture-form" class="flex flex-col gap-4" novalidate>
         <div class="flex flex-col gap-2">
-          <label for="suture-passphrase" class="font-mono-meta text-xs uppercase text-[var(--text-muted)]" lang="en">
+          <label
+            for="suture-passphrase"
+            class="font-mono-meta text-xs uppercase text-[var(--text-muted)]"
+            lang="en"
+          >
             PASSPHRASE
           </label>
           <input
@@ -62,10 +80,18 @@ const artMeta = artworks['subcutis-aflame'];
   </section>
 
   <!-- 已解锁私密阅读外壳（仅内存解密后填充，不在静态 HTML 预置任何私密数据） -->
-  <section id="subcutis-vault-root" class="subcutis-vault-shell" hidden aria-label="Subcutis 私密文集">
+  <section
+    id="subcutis-vault-root"
+    class="subcutis-vault-shell"
+    hidden
+    aria-label="Subcutis 私密文集"
+  >
     <header class="subcutis-topbar">
       <div class="subcutis-topbar-inner">
-        <span class="font-mono-meta text-xs uppercase tracking-[0.14em] text-[var(--text-muted)]" lang="en">
+        <span
+          class="font-mono-meta text-xs uppercase tracking-[0.14em] text-[var(--text-muted)]"
+          lang="en"
+        >
           SUBCUTIS
         </span>
 
@@ -93,7 +119,10 @@ const artMeta = artworks['subcutis-aflame'];
       <!-- 独立扉页主视觉与解密索引 -->
       <div id="subcutis-index-view" class="subcutis-frontispiece-grid">
         <div class="subcutis-frontispiece-stage">
-          <figure class="subcutis-frontispiece-figure m-0" data-art-stage="subcutis-aflame">
+          <figure
+            class="subcutis-frontispiece-figure m-0"
+            data-art-stage="subcutis-aflame"
+          >
             <img
               id="subcutis-aflame-plate"
               src="/assets/engravings/subcutis-aflame-960.webp"
@@ -106,7 +135,10 @@ const artMeta = artworks['subcutis-aflame'];
               decoding="async"
               class="subcutis-frontispiece-img block w-full h-auto"
             />
-            <figcaption class="mt-3 font-mono-meta text-xs text-[var(--text-muted)] tracking-[0.08em]" lang="en">
+            <figcaption
+              class="mt-3 font-mono-meta text-xs text-[var(--text-muted)] tracking-[0.08em]"
+              lang="en"
+            >
               {artMeta.captionShort}
             </figcaption>
           </figure>
@@ -114,14 +146,21 @@ const artMeta = artworks['subcutis-aflame'];
 
         <div class="subcutis-index-col">
           <header class="border-b border-[var(--border-hairline)] pb-6 mb-6">
-            <p class="font-mono-meta text-xs uppercase text-[var(--text-muted)] m-0" lang="en">
+            <p
+              class="font-mono-meta text-xs uppercase text-[var(--text-muted)] m-0"
+              lang="en"
+            >
               PRIVATE INDEX // SPECTRAL PRINT
             </p>
-            <h1 class="subcutis-frontispiece-title font-display italic m-0 mt-2 text-[var(--text-primary)]" lang="en">
+            <h1
+              class="subcutis-frontispiece-title font-display italic m-0 mt-2 text-[var(--text-primary)]"
+              lang="en"
+            >
               What remains beneath.
             </h1>
             <p class="m-0 mt-3 text-sm text-[var(--text-muted)] leading-relaxed">
-              Odilon Redon, <em>Everywhere Eyeballs Are Aflame</em>, 1888. 会话明文仅驻留内存，关闭或锁定即刻销毁。
+              Odilon Redon, <em>Everywhere Eyeballs Are Aflame</em>, 1888.
+              会话明文仅驻留内存，关闭或锁定即刻销毁。
             </p>
           </header>
 
@@ -130,7 +169,11 @@ const artMeta = artworks['subcutis-aflame'];
       </div>
 
       <!-- 稳定克制的私密正文阅读视图 -->
-      <article id="subcutis-reader-view" class="subcutis-reader-article max-w-[64ch] mx-auto" hidden>
+      <article
+        id="subcutis-reader-view"
+        class="subcutis-reader-article max-w-[64ch] mx-auto"
+        hidden
+      >
         <progress
           id="subcutis-reading-progress"
           class="subcutis-progress"
@@ -159,7 +202,10 @@ const artMeta = artworks['subcutis-aflame'];
             </div>
           </div>
 
-          <h1 id="subcutis-entry-title" class="m-0 text-3xl md:text-4xl font-zh-heading-serif"></h1>
+          <h1
+            id="subcutis-entry-title"
+            class="m-0 text-3xl md:text-4xl font-zh-heading-serif"
+          ></h1>
         </header>
 
         <div id="subcutis-entry-body" class="prose-subcutis"></div>
@@ -168,19 +214,39 @@ const artMeta = artworks['subcutis-aflame'];
   </section>
 
   <!-- 切后台瞬时遮挡层 -->
-  <div id="subcutis-veil" class="subcutis-veil" hidden role="dialog" aria-modal="true" aria-label="私密内容已遮挡">
+  <div
+    id="subcutis-veil"
+    class="subcutis-veil"
+    hidden
+    role="dialog"
+    aria-modal="true"
+    aria-label="私密内容已遮挡"
+  >
     <div class="max-w-sm w-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 flex flex-col gap-4">
-      <p class="font-mono-meta text-xs uppercase text-[var(--text-muted)] m-0" lang="en">
+      <p
+        class="font-mono-meta text-xs uppercase text-[var(--text-muted)] m-0"
+        lang="en"
+      >
         SUBCUTIS // SHIELDED
       </p>
       <p class="m-0 text-sm text-[var(--text-primary)]">
         页面切入后台时已暂遮私密正文。您可以继续阅读或立即锁定清除内存。
       </p>
       <div class="flex flex-wrap gap-3">
-        <button id="subcutis-veil-resume" type="button" class="btn-solid flex-1" lang="en">
+        <button
+          id="subcutis-veil-resume"
+          type="button"
+          class="btn-solid flex-1"
+          lang="en"
+        >
           RESUME
         </button>
-        <button id="subcutis-veil-lock" type="button" class="btn-outline flex-1" lang="en">
+        <button
+          id="subcutis-veil-lock"
+          type="button"
+          class="btn-outline flex-1"
+          lang="en"
+        >
           LOCK &amp; EXIT
         </button>
       </div>

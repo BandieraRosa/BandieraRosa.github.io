@@ -1,6 +1,6 @@
 ---
-import type { ProjectEntry } from '../../lib/content';
-import CaseStudyItem from '../projects/CaseStudyItem.astro';
+import type { ProjectEntry } from "../../lib/content";
+import CaseStudyItem from "../projects/CaseStudyItem.astro";
 
 interface Props {
   projects: ProjectEntry[];
@@ -19,7 +19,10 @@ const featured = projects.filter((p) => p.data.featured).slice(0, 4);
   <div class="site-container">
     <div class="section-header-row">
       <div>
-        <p class="font-mono-meta uppercase m-0 text-[var(--accent-text)]" lang="en">
+        <p
+          class="font-mono-meta uppercase m-0 text-[var(--accent-text)]"
+          lang="en"
+        >
           01 / SELECTED PROJECTS
         </p>
         <h2 id="projects-heading" class="section-heading-display" lang="en">
@@ -27,7 +30,9 @@ const featured = projects.filter((p) => p.data.featured).slice(0, 4);
         </h2>
       </div>
       <a href="/projects" class="hero-secondary-link" lang="en">
-        <span class="hero-secondary-link-text">VIEW ALL PROJECTS <span aria-hidden="true">→</span></span>
+        <span class="hero-secondary-link-text">
+          VIEW ALL PROJECTS <span aria-hidden="true">→</span>
+        </span>
       </a>
     </div>
 

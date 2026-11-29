@@ -8,33 +8,36 @@
 
 export const PRINT_PRESETS = Object.freeze({
   bayer: {
-    id: 'bayer',
-    label: 'Bayer',
-    character: 'Regular, mechanical ordered screen',
-    summary: '规则、机械',
+    id: "bayer",
+    label: "Bayer",
+    character: "Regular, mechanical ordered screen",
+    summary: "规则、机械",
   },
   atkinson: {
-    id: 'atkinson',
-    label: 'Atkinson',
-    character: 'Crisp, high-contrast 6/8 error diffusion',
-    summary: '清晰、复古数字感',
+    id: "atkinson",
+    label: "Atkinson",
+    character: "Crisp, high-contrast 6/8 error diffusion",
+    summary: "清晰、复古数字感",
   },
   stochastic: {
-    id: 'stochastic',
-    label: 'Stochastic',
-    character: 'Fine blue-noise FM grain with organic fiber modulation',
-    summary: '细密、朦胧、有机',
+    id: "stochastic",
+    label: "Stochastic",
+    character: "Fine blue-noise FM grain with organic fiber modulation",
+    summary: "细密、朦胧、有机",
   },
 });
 
 export const PRESET_NAMES = Object.freeze(Object.keys(PRINT_PRESETS));
 
 export function isValidPreset(value) {
-  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(PRINT_PRESETS, value);
+  return (
+    typeof value === "string" &&
+    Object.prototype.hasOwnProperty.call(PRINT_PRESETS, value)
+  );
 }
 
-export function normalizePreset(value, fallback = 'bayer') {
-  if (typeof value === 'string') {
+export function normalizePreset(value, fallback = "bayer") {
+  if (typeof value === "string") {
     const clean = value.trim().toLowerCase();
     if (isValidPreset(clean)) return clean;
   }
@@ -176,7 +179,12 @@ export function getBlueNoiseTile(size = 64) {
   for (let r = initialCount - 1; r >= 0; r--) {
     const clusterIdx = findExtremum(p1Pattern, p1Energy, 1, true);
     p1Pattern[clusterIdx] = 0;
-    updateEnergy(p1Energy, clusterIdx % size, Math.floor(clusterIdx / size), -1);
+    updateEnergy(
+      p1Energy,
+      clusterIdx % size,
+      Math.floor(clusterIdx / size),
+      -1,
+    );
     rank[clusterIdx] = r;
   }
 
@@ -222,7 +230,7 @@ export function applyPrintPreset({
   tones,
   width,
   height,
-  preset = 'bayer',
+  preset = "bayer",
   bayerSize = 8,
   contrast = 1.0,
   bias = 0.0,
@@ -230,11 +238,11 @@ export function applyPrintPreset({
   softness = 0.0,
   organicWobble = 0.035,
 }) {
-  const activePreset = normalizePreset(preset, 'bayer');
+  const activePreset = normalizePreset(preset, "bayer");
   const len = width * height;
   const out = new Float32Array(len);
 
-  if (activePreset === 'bayer') {
+  if (activePreset === "bayer") {
     const matrix = getBayerMatrix(bayerSize);
     const mask = bayerSize - 1;
     const isPow2 = (bayerSize & mask) === 0;
@@ -247,16 +255,19 @@ export function applyPrintPreset({
         const idx = rowOff + x;
         const src = shapeTone(tones[idx], contrast, bias);
         const threshold = matrix[mRowOff + mx];
-        const bit = softness > 0
-          ? clamp01((src - threshold) / softness + 0.5)
-          : (src >= threshold ? 1 : 0);
+        const bit =
+          softness > 0
+            ? clamp01((src - threshold) / softness + 0.5)
+            : src >= threshold
+              ? 1
+              : 0;
         out[idx] = grainMix >= 1 ? bit : src * (1 - grainMix) + bit * grainMix;
       }
     }
     return out;
   }
 
-  if (activePreset === 'atkinson') {
+  if (activePreset === "atkinson") {
     const work = new Float32Array(len);
     for (let i = 0; i < len; i++) {
       work[i] = shapeTone(tones[i], contrast, bias);
@@ -306,13 +317,19 @@ export function applyPrintPreset({
     for (let x = 0; x < width; x++) {
       const idx = rowOff + x;
       const src = shapeTone(tones[idx], contrast, bias);
-      const fiberWave = organicWobble > 0
-        ? organicWobble * (Math.sin(x * 0.037 + wy) * 0.6 + Math.cos(x * 0.019 - y * 0.029) * 0.4)
-        : 0;
+      const fiberWave =
+        organicWobble > 0
+          ? organicWobble *
+            (Math.sin(x * 0.037 + wy) * 0.6 +
+              Math.cos(x * 0.019 - y * 0.029) * 0.4)
+          : 0;
       const threshold = clamp01(tile[tyOff + (x & 63)] + fiberWave);
-      const bit = softness > 0
-        ? clamp01((src - threshold) / softness + 0.5)
-        : (src >= threshold ? 1 : 0);
+      const bit =
+        softness > 0
+          ? clamp01((src - threshold) / softness + 0.5)
+          : src >= threshold
+            ? 1
+            : 0;
       out[idx] = grainMix >= 1 ? bit : src * (1 - grainMix) + bit * grainMix;
     }
   }
