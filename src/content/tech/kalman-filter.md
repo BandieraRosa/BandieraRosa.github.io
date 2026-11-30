@@ -7,9 +7,6 @@ tags: ["Kalman Filter", "控制理论"]
 draft: false
 toc: true
 ---
-
-## 卡尔曼滤波器
-
 ### 递归算法
 
 对于一个数值进行估计，我们会想到取平均值。
