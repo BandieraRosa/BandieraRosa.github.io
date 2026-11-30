@@ -1,36 +1,94 @@
-# Bandiera / Subcutis
+# Bandiera
 
-> **Bandiera — Vermilion Modernism** (`Day`) · **The Second Skin** (`Night`) · **Private Interior** (`Subcutis`)
+> 个人静态展示站与技术写作归档：[bandierarosa.github.io](https://bandierarosa.github.io)
 
-基于 Astro 5、TypeScript、Tailwind CSS v4、Pagefind 与 Web Crypto API 构建的静态个人展示站、双轨博客及本地离线加密私密阅读空间。
+基于 **Astro 5**、**TypeScript**、**Tailwind CSS v4** 与 **Pagefind** 构建的静态个人站点，涵盖项目案例展示、技术笔记与随笔双轨写作、数学公式排版及离线全文检索。
+
+## 核心特性
+
+* **静态构建与性能优化**：基于 Astro 5 全静态输出，使用自托管字体与预处理 WebP 图像资源，构建阶段自动执行产物完整性校验。
+
+* **双轨内容体系**：通过 Astro Content Collections 管理 `projects`（项目展示）、`tech`（技术笔记）与 `essays`（随笔），支持 Markdown / MDX、Shiki 代码高亮及 KaTeX 数学公式渲染。
+
+* **离线搜索与订阅**：内置 Pagefind 构建期静态索引，支持全站快速检索，并自动生成 RSS 订阅源与 Sitemap。
+
+* **主题与无障碍支持**：支持日/夜双主题切换与响应式阅读排版，配套 Playwright 端到端与 WCAG 无障碍测试。
 
 ## 环境要求
 
-- **Node.js**: `>= 22.0.0`（推荐与 [`.nvmrc`](.nvmrc) 一致使用 `24.22.2`）
-- **包管理器**: `npm`
+* **Node.js**：`>= 22.0.0`（推荐使用 `.nvmrc` 指定的 `24.22.2`）
 
-## 常用命令
+* **包管理器**：`npm`
 
-```bash
-npm install              # 安装依赖
-npm run dev              # 启动本地开发服务器
-npm run check            # TypeScript 与 Astro 模板诊断检查
-npm run build            # 静态构建 + 白名单 Pagefind 索引 + 防泄漏与体积校验
-npm run test:crypto      # 运行 Node <-> Web Crypto 加密互通与安全边界测试
-npm run test:e2e         # 运行 Playwright 全流程端到端与 WCAG 2.2 AA 无障碍验收
-npm run prepare:artwork  # 由 assets-masters/ 生成离线双色铜版画与抖动母版衍生图
-npm run encrypt:subcutis # 从外部私密工作区编译并加密生成 public/subcutis-vault.enc.json
+## 快速开始
+
+```
+# 安装依赖
+npm install
+
+# 启动本地开发服务器
+npm run dev
+
+# 执行 Astro 与 TypeScript 类型检查
+npm run check
+
+# 静态构建、生成搜索索引并校验产物
+npm run build
+
+# 本地预览生产构建结果
+npm run preview
+
 ```
 
-## 上线前必须完成的真实内容替换
+其他常用命令：
 
-当前仓库使用显式 `[PLACEHOLDER]` 占位信息与合成测试密文，以便在不泄露任何个人隐私的前提下完成构建与验收。正式上线前请依次完成：
+| 命令 | 说明 | 
+| ----- | ----- | 
+| `npm run test:e2e` | 运行 Playwright 端到端与无障碍测试 | 
+| `npm run verify` | 单独运行构建产物校验脚本 | 
+| `npm run prepare:artwork` | 重新生成站内视觉衍生图资源 | 
 
-1. **个人身份与配置**：编辑 `src/config/site.ts`，替换真实姓名、职业身份、技术方向、履历（`experience` / `whoami`）、邮箱、GitHub 与生产域名。
-2. **公开项目与文章**：替换 `src/content/projects/`、`src/content/tech/`、`src/content/essays/` 中的占位文章（同时删除不再需要的占位示例与测试探针草稿）。
-3. **私密文集加密**：
-   - 将私密 Markdown 原稿存放于**部署仓库外部**的独立加密目录（默认读取 `../private-workspace/hidden/*.md`，亦可通过 `--source <path>` 指定）。
-   - 私密篇目仅支持受限基础 Markdown（禁止 MDX、脚本与内嵌框架），Frontmatter 格式为 `title`、`date`（`YYYY-MM-DD`）及可选 `temp: low | fever | tear`。
-   - 在本地终端执行 `npm run encrypt:subcutis`，通过无回显交互输入高熵随机口令，覆盖生成 `public/subcutis-vault.enc.json`。
-   - **严禁**将私密原稿或真实口令写入仓库、命令行参数、CI 环境变量或 `.env`。
-4. **可选服务（P1）**：参考 `.env.example` 配置 `SITE_URL`、`PUBLIC_WALINE_SERVER_URL` 与 `PUBLIC_CF_BEACON_TOKEN`。若启用 Cloudflare Web Analytics，请在 Cloudflare 控制台关闭“全站自动注入”，仅使用公开布局中的手动 Beacon Token，以确保 `/suture` 与 `/subcutis` 不被主动追踪。
+## 目录结构
+
+```
+.
+├── .github/workflows/   # GitHub Pages 自动构建与部署工作流
+├── public/              # 静态资源、图标与响应头配置
+├── scripts/             # 构建索引、图像生成与产物校验脚本
+├── src/
+│   ├── components/      # 页面模块与通用 UI 组件
+│   ├── config/          # 站点基础信息与展示配置
+│   ├── content/         # 内容集合（projects / tech / essays）
+│   ├── layouts/         # 页面与文章布局模板
+│   ├── lib/             # 工具函数与客户端脚本
+│   ├── pages/           # 公开页面路由（首页、项目、博客、归档、搜索等）
+│   └── styles/          # 设计 Token、字体与排版样式
+└── tests/               # 自动化测试用例
+
+```
+
+## 内容维护与配置
+
+1. **站点配置**：可在 `src/config/site.ts` 中维护站点标题、简介、展示条目与公开链接。
+
+2. **新增文章与项目**：
+
+   * 技术笔记放置于 `src/content/tech/`
+
+   * 随笔文章放置于 `src/content/essays/`
+
+   * 项目案例放置于 `src/content/projects/`
+
+   * Frontmatter 中设置 `draft: true` 的内容不会发布到生产构建中。
+
+3. **环境变量（可选）**：参考 `.env.example` 配置以下变量（请勿将任何敏感凭据提交至仓库）：
+
+   * `SITE_URL`：生产环境站点地址（用于 Canonical、Open Graph、RSS 与 Sitemap）
+
+   * `PUBLIC_WALINE_SERVER_URL`：Waline 评论服务地址（留空时不渲染评论区）
+
+   * `PUBLIC_CF_BEACON_TOKEN`：Cloudflare Web Analytics 手动 Beacon Token（留空时不加载统计脚本）
+
+## 部署
+
+仓库配置了 GitHub Actions 工作流（`.github/workflows/deploy.yml`）。向 `main` 或 `master` 分支推送提交（或手动触发 `workflow_dispatch`）时，将自动完成依赖安装、类型检查、静态构建并部署至 GitHub Pages。
