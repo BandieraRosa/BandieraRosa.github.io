@@ -59,34 +59,30 @@ export const siteConfig: SiteConfig = {
     nightEyebrow: "NIGHT COVER // SECOND SKIN",
     headlineLines: ["Noon", "without", "end."],
     nightHeadlineLines: ["Worn too", "close to", "the skin."],
-    identityLine: "[PLACEHOLDER: 站长姓名] · Systems & Infrastructure Engineer",
-    technicalFocus:
-      "[PLACEHOLDER] 分布式计算、具身智能底层工具链与高性能系统工程。（待替换为真实方向）",
+    identityLine: "唐志明 / 机器人软件开发",
+    technicalFocus: "Placeholder for technical focus",
   },
   experience: [
     {
-      period: "2024 — PRESENT",
-      role: "[PLACEHOLDER] Senior Systems Engineer",
-      organization: "[待替换组织名称]",
+      period: "2026.8 — 至今",
+      role: "算法工程师",
+      organization: "海尔 超前研发部门",
+      highlights: [],
+    },
+    {
+      period: "2025.9 — 2026.5",
+      role: "RoboMaster 算法组成员",
+      organization: "青岛大学未来战队",
       highlights: [
-        "负责高吞吐异构计算调度与低延迟数据管线重构（示例条目，待替换为真实履历）。",
-        "建立端到端性能基线与确定性回放验证体系。",
+        "基于开源 ROS2 自瞄框架进行二次开发与工程化重构",
+        "RoboMaster 2026机甲大师超级对抗赛东部赛区十六强",
       ],
     },
     {
-      period: "2022 — 2024",
-      role: "[PLACEHOLDER] Robotics & Runtime Engineer",
-      organization: "[待替换研发团队]",
-      highlights: [
-        "主导 C++ / ROS 2 实时感知中间件优化与嵌入式部署。",
-        "设计离线标定与自动化回归测试工作流。",
-      ],
-    },
-    {
-      period: "2020 — 2022",
-      role: "[PLACEHOLDER] Software Engineer",
-      organization: "[待替换机构]",
-      highlights: ["构建跨平台 CLI 工具、静态分析器及可视化诊断面板。"],
+      period: "2024 — 2028",
+      role: "软件工程 本科",
+      organization: "青岛大学",
+      highlights: [""],
     },
   ],
   whoami: {
@@ -96,10 +92,10 @@ export const siteConfig: SiteConfig = {
     focus: ["C++20", "Rust", "TypeScript", "CUDA", "Distributed Systems"],
   },
   contact: {
-    email: "hello@bandiera.example",
+    email: "bandierarosa307@gmail.com",
     githubUrl: "https://github.com/BandieraRosa",
-    githubLabel: "github.com/BandieraRosa",
-    copyrightOwner: "Bandiera [Placeholder]",
+    githubLabel: "BandieraRosa",
+    copyrightOwner: "Bandiera",
   },
   writingHomeLimit: 5,
   analytics: {
