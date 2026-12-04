@@ -54,17 +54,20 @@
   background-color: var(--header-bg);
   color: var(--header-text);
   border-bottom: 1px solid var(--header-border);
-  transition: background-color 170ms ease, color 170ms ease, border-color 170ms ease;
+  transition:
+    background-color 170ms ease,
+    color 170ms ease,
+    border-color 170ms ease;
 }
 
 :root[data-theme="day"] body.is-home-hero-visible .site-header {
-  background-color: #C72D20;
-  color: #FFF8EF;
+  background-color: #c72d20;
+  color: #fff8ef;
   border-bottom-color: rgba(255, 248, 239, 0.35);
 }
 
 :root[data-theme="day"] body.is-home-hero-visible .site-header :focus-visible {
-  outline-color: #FFF8EF;
+  outline-color: #fff8ef;
 }
 
 .site-header-inner {
@@ -345,7 +348,9 @@
 
 .hercules-night-figure {
   width: 100%;
-  max-width: min(100%, calc((100dvh - var(--nav-height) - 4.75rem) * 0.655), 590px);
+  max-width: min(100%,
+      calc((100dvh - var(--nav-height) - 4.75rem) * 0.655),
+      590px);
   margin-inline: auto 0;
 }
 
@@ -396,7 +401,9 @@
   display: inline-block;
   padding-bottom: 0.22rem;
   border-bottom: 1px solid var(--border-hairline);
-  transition: border-color 150ms ease, color 150ms ease;
+  transition:
+    border-color 150ms ease,
+    color 150ms ease;
 }
 
 .hero-secondary-link:hover .hero-secondary-link-text,
@@ -723,7 +730,8 @@
 
 .experience-row {
   display: grid;
-  grid-template-columns: minmax(130px, 180px) minmax(200px, 280px) minmax(0, 1fr);
+  grid-template-columns: minmax(130px, 180px) minmax(200px, 280px) minmax(0,
+      1fr);
   gap: 1.5rem;
   padding-block: 1.4rem;
   border-bottom: 1px solid var(--border-hairline);
@@ -756,7 +764,9 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
-  transition: color 150ms ease, border-color 150ms ease;
+  transition:
+    color 150ms ease,
+    border-color 150ms ease;
 }
 
 .writing-filter-tab:hover,
@@ -1084,17 +1094,17 @@
 }
 
 :root[data-theme="night"] .reading-progress-fill {
-  background-color: #7A1F18;
+  background-color: #7a1f18;
 }
 
 :root[data-theme="night"] .reading-progress-fill::after {
-  content: '';
+  content: "";
   position: absolute;
   right: 0;
   top: -1px;
   width: 4px;
   height: 4px;
-  background-color: #C83E26;
+  background-color: #c83e26;
 }
 
 /* Subcutis 布局与阅读视图 */
@@ -1210,8 +1220,8 @@
 }
 
 #suture-status[data-tone="error"] {
-  color: #EBE6DF;
-  border-left: 2px solid #E83B22;
+  color: #ebe6df;
+  border-left: 2px solid #e83b22;
   padding-left: 0.65rem;
 }
 
