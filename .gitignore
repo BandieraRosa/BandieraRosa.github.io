@@ -4,6 +4,7 @@ dist/
 assets-masters/
 test-results/
 playwright-report/
+.pagefind-staging/
 .DS_Store
 *.log
 .env

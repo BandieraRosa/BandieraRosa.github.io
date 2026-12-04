@@ -2,6 +2,7 @@
   "name": "bandiera",
   "version": "2.0.0",
   "private": true,
+  "packageManager": "pnpm@12.26.0",
   "type": "module",
   "engines": {
     "node": ">=22.0.0"
@@ -14,7 +15,7 @@
     "prepare:artwork": "node scripts/prepare-artwork.mjs",
     "encrypt:subcutis": "node scripts/encrypt-subcutis.mjs",
     "test:crypto": "node --test tests/crypto/*.test.mjs",
-    "test:e2e": "npx playwright test",
+    "test:e2e": "playwright test",
     "verify": "node scripts/verify-dist.mjs"
   },
   "dependencies": {
@@ -47,6 +48,7 @@
     "prettier": "^3.10.1",
     "prettier-plugin-astro": "^1.1.2",
     "sharp": "^0.35.5",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "esbuild": "^0.27.7"
   }
 }

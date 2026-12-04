@@ -19,19 +19,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          cache: true
+          cache_dependency_path: pnpm-lock.yaml
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm run check
-      - run: npm run test:crypto
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run check
+      - run: pnpm run test:crypto
       - name: Build static site
         env:
           SITE_URL: ${{ vars.SITE_URL || 'https://bandierarosa.github.io' }}
           PUBLIC_WALINE_SERVER_URL: ${{ vars.PUBLIC_WALINE_SERVER_URL }}
           PUBLIC_CF_BEACON_TOKEN: ${{ vars.PUBLIC_CF_BEACON_TOKEN }}
-        run: npm run build
+        run: pnpm run build
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

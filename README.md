@@ -16,37 +16,37 @@
 
 ## 环境要求
 
-* **Node.js**：`>= 22.0.0`（推荐使用 `.nvmrc` 指定的 `24.22.2`）
+* **Node.js**：`>= 22.0.0`（推荐使用 `.nvmrc` 指定的 `26.14.0`）
 
-* **包管理器**：`npm`
+* **包管理器**：`pnpm`
 
 ## 快速开始
 
 ```
 # 安装依赖
-npm install
+pnpm install
 
 # 启动本地开发服务器
-npm run dev
+pnpm dev
 
 # 执行 Astro 与 TypeScript 类型检查
-npm run check
+pnpm check
 
 # 静态构建、生成搜索索引并校验产物
-npm run build
+pnpm build
 
 # 本地预览生产构建结果
-npm run preview
+pnpm preview
 
 ```
 
 其他常用命令：
 
-| 命令 | 说明 | 
-| ----- | ----- | 
-| `npm run test:e2e` | 运行 Playwright 端到端与无障碍测试 | 
-| `npm run verify` | 单独运行构建产物校验脚本 | 
-| `npm run prepare:artwork` | 重新生成站内视觉衍生图资源 | 
+| 命令                   | 说明                               |
+| ---------------------- | ---------------------------------- |
+| `pnpm test:e2e`        | 运行 Playwright 端到端与无障碍测试 |
+| `pnpm verify`          | 单独运行构建产物校验脚本           |
+| `pnpm prepare:artwork` | 重新生成站内视觉衍生图资源         |
 
 ## 目录结构
 
