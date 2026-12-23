@@ -1,10 +1,16 @@
 ---
-import "katex/dist/katex.min.css";
 import BaseLayout from "./BaseLayout.astro";
 import ReadingProgress from "../components/blog/ReadingProgress.astro";
 import TOC, { type HeadingItem } from "../components/blog/TOC.astro";
 import WalineMount from "../components/blog/WalineMount.astro";
-import { formatDateDot } from "../lib/content";
+import { siteConfig } from "../config/site";
+import {
+  formatDateDot,
+  postUrl,
+  tagUrl,
+  type ReadingStats,
+  type SeriesContext,
+} from "../lib/content";
 
 interface Props {
   title: string;
@@ -16,6 +22,9 @@ interface Props {
   slug: string;
   headings: HeadingItem[];
   showToc: boolean;
+  includeKatex: boolean;
+  readingStats: ReadingStats;
+  seriesCtx: SeriesContext;
 }
 
 const {
@@ -28,15 +37,41 @@ const {
   slug,
   headings,
   showToc,
+  includeKatex,
+  readingStats,
+  seriesCtx,
 } = Astro.props;
 
 const isTech = category === "tech";
+const ogImage = `/og/blog-${slug}.png`;
+const canonical = new URL(postUrl(slug), siteConfig.siteUrl).toString();
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  headline: title,
+  description,
+  datePublished: pubDate.toISOString(),
+  ...(updatedDate ? { dateModified: updatedDate.toISOString() } : {}),
+  mainEntityOfPage: canonical,
+  image: new URL(ogImage, siteConfig.siteUrl).toString(),
+  author: {
+    "@type": "Person",
+    name: siteConfig.contact.copyrightOwner,
+    url: siteConfig.siteUrl,
+  },
+  keywords: tags.join(", "),
+};
 ---
 
 <BaseLayout
   title={`${title} — Bandiera`}
   description={description}
   ogType="article"
+  ogImage={ogImage}
+  publishedTime={pubDate.toISOString()}
+  modifiedTime={updatedDate?.toISOString()}
+  includeKatex={includeKatex}
+  jsonLd={jsonLd}
 >
   <ReadingProgress />
 
@@ -45,19 +80,20 @@ const isTech = category === "tech";
       <header class="border-b border-[var(--border-hairline)] pb-8 mb-10">
         <div class="flex flex-wrap items-center gap-3 font-mono-meta text-[var(--text-muted)] mb-4">
           <a
-            href="/blog"
+            href="/blog/"
             class="no-underline hover:underline text-[var(--text-primary)]"
             lang="en"
           >
             ← WRITING
           </a>
           <span aria-hidden="true">/</span>
-          <span
-            class="uppercase px-2 py-0.5 border border-[var(--border-hairline)]"
+          <a
+            href={category === "tech" ? "/blog/tech/" : "/blog/essay/"}
+            class="uppercase px-2 py-0.5 border border-[var(--border-hairline)] no-underline text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             lang="en"
           >
             {category === "tech" ? "TECH" : "ESSAY"}
-          </span>
+          </a>
           <time datetime={pubDate.toISOString()}>
             PUBLISHED {formatDateDot(pubDate)}
           </time>
@@ -66,6 +102,9 @@ const isTech = category === "tech";
               · UPDATED {formatDateDot(updatedDate)}
             </time>
           )}
+          <span>
+            · 约 {readingStats.minutes} 分钟阅读 · {readingStats.words} 字
+          </span>
         </div>
 
         <h1
@@ -91,7 +130,7 @@ const isTech = category === "tech";
             {tags.map((tag) => (
               <li>
                 <a
-                  href={`/blog?tag=${encodeURIComponent(tag)}`}
+                  href={tagUrl(tag)}
                   class="font-mono-meta text-xs px-2 py-1 border border-[var(--border-hairline)] no-underline text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 >
                   #{tag}
@@ -112,6 +151,93 @@ const isTech = category === "tech";
         <div id="article-body" class={isTech ? "prose-tech" : "prose-essay"}>
           {showToc && <TOC headings={headings} mobile />}
           <slot />
+
+          {seriesCtx.seriesName && seriesCtx.items.length > 1 && (
+            <nav
+              class="series-nav-box"
+              aria-label={`系列文章：${seriesCtx.seriesName}`}
+              data-pagefind-ignore="all"
+            >
+              <p
+                class="font-mono-meta text-xs uppercase text-[var(--accent-text)] m-0"
+                lang="en"
+              >
+                SERIES // {seriesCtx.seriesName}
+              </p>
+              <ol class="series-nav-list text-sm">
+                {seriesCtx.items.map((item, idx) => {
+                  const isCurrent = item.id === slug;
+                  return (
+                    <li class="flex items-baseline gap-2.5">
+                      <span class="font-mono-meta text-xs text-[var(--text-muted)]">
+                        {String(item.data.seriesOrder ?? idx + 1).padStart(
+                          2,
+                          "0",
+                        )}
+                      </span>
+                      {isCurrent ? (
+                        <strong
+                          aria-current="page"
+                          class="text-[var(--text-primary)]"
+                        >
+                          {item.data.title}（当前）
+                        </strong>
+                      ) : (
+                        <a href={postUrl(item.id)} class="editorial-inline-link">
+                          {item.data.title}
+                        </a>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            </nav>
+          )}
+
+          {(seriesCtx.prev || seriesCtx.next || seriesCtx.prevPost || seriesCtx.nextPost) && (
+            <nav
+              class="post-prev-next"
+              aria-label="上下篇导航"
+              data-pagefind-ignore="all"
+            >
+              <div>
+                {(seriesCtx.prev ?? seriesCtx.prevPost) && (
+                  <>
+                    <p
+                      class="font-mono-meta text-xs uppercase text-[var(--text-muted)] m-0 mb-1"
+                      lang="en"
+                    >
+                      {seriesCtx.prev ? "← PREV IN SERIES" : "← OLDER POST"}
+                    </p>
+                    <a
+                      href={postUrl((seriesCtx.prev ?? seriesCtx.prevPost)!.id)}
+                      class="editorial-inline-link text-sm font-medium"
+                    >
+                      {(seriesCtx.prev ?? seriesCtx.prevPost)!.data.title}
+                    </a>
+                  </>
+                )}
+              </div>
+              <div class="sm:text-right">
+                {(seriesCtx.next ?? seriesCtx.nextPost) && (
+                  <>
+                    <p
+                      class="font-mono-meta text-xs uppercase text-[var(--text-muted)] m-0 mb-1"
+                      lang="en"
+                    >
+                      {seriesCtx.next ? "NEXT IN SERIES →" : "NEWER POST →"}
+                    </p>
+                    <a
+                      href={postUrl((seriesCtx.next ?? seriesCtx.nextPost)!.id)}
+                      class="editorial-inline-link text-sm font-medium"
+                    >
+                      {(seriesCtx.next ?? seriesCtx.nextPost)!.data.title}
+                    </a>
+                  </>
+                )}
+              </div>
+            </nav>
+          )}
         </div>
 
         {showToc && <TOC headings={headings} />}
@@ -121,47 +247,5 @@ const isTech = category === "tech";
     </div>
   </article>
 
-  <script>
-    import { copyTextWithFallback } from "../lib/clipboard";
-
-    const articleBody = document.getElementById("article-body");
-    if (articleBody) {
-      articleBody
-        .querySelectorAll<HTMLPreElement>("pre.astro-code")
-        .forEach((pre) => {
-          if (pre.parentElement?.classList.contains("code-block-wrapper"))
-            return;
-          const lang = pre.dataset.language || "text";
-          const wrapper = document.createElement("div");
-          wrapper.className = "code-block-wrapper";
-
-          const header = document.createElement("div");
-          header.className = "code-block-header";
-
-          const langSpan = document.createElement("span");
-          langSpan.textContent = lang;
-
-          const copyBtn = document.createElement("button");
-          copyBtn.type = "button";
-          copyBtn.className =
-            "nav-item-button min-h-[28px] text-xs px-2 py-0.5 border border-[var(--border-hairline)]";
-          copyBtn.textContent = "COPY";
-          copyBtn.setAttribute("aria-label", `COPY ${lang} 代码块`);
-
-          copyBtn.addEventListener("click", async () => {
-            const codeText =
-              pre.querySelector("code")?.textContent || pre.textContent || "";
-            const res = await copyTextWithFallback(codeText);
-            copyBtn.textContent = res === "copied" ? "COPIED" : "COPY FAILED";
-            window.setTimeout(() => {
-              copyBtn.textContent = "COPY";
-            }, 1800);
-          });
-
-          header.append(langSpan, copyBtn);
-          pre.parentNode?.insertBefore(wrapper, pre);
-          wrapper.append(header, pre);
-        });
-    }
-  </script>
+  <script src="../scripts/article-enhancements.ts"></script>
 </BaseLayout>

@@ -17,7 +17,7 @@ async function expectNoSeriousViolations(page, label) {
   ).toEqual([]);
 }
 
-test("公开页面日夜双主题与 Subcutis 无障碍 WCAG 2.2 AA 检验", async ({
+test("公开页面日夜双主题、静态分类与 Subcutis 无障碍 WCAG 2.2 AA 检验", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -31,20 +31,29 @@ test("公开页面日夜双主题与 Subcutis 无障碍 WCAG 2.2 AA 检验", asy
   await expectNoSeriousViolations(page, "首页 Night");
 
   await page.locator("#theme-toggle-desktop").click();
-  await page.goto("/projects");
+  await page.goto("/projects/");
   await expectNoSeriousViolations(page, "项目索引");
 
-  await page.goto("/blog");
+  await page.goto("/blog/");
   await expectNoSeriousViolations(page, "博客索引");
 
-  await page.goto("/blog/placeholder-kv-cache-notes");
+  const firstPostHref = await page
+    .locator("#blog-posts-list article h2 a")
+    .first()
+    .getAttribute("href");
+  expect(firstPostHref).toBeTruthy();
+
+  await page.goto("/blog/tech/");
+  await expectNoSeriousViolations(page, "技术分类索引");
+
+  await page.goto(firstPostHref);
   await expectNoSeriousViolations(page, "技术文章详情");
 
-  await page.goto("/search");
+  await page.goto("/search/");
   await expectNoSeriousViolations(page, "搜索页");
 
   await vaultFixture.mount(page);
-  await page.goto("/suture");
+  await page.goto("/suture/");
   await expectNoSeriousViolations(page, "门禁页 Suture");
 
   await page.locator("#suture-passphrase").fill(vaultFixture.passphrase);

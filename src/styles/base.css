@@ -1,0 +1,172 @@
+html {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--text-primary);
+  background-color: var(--bg-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  overflow-x: clip;
+}
+
+/* 绝对直角规则 */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border-radius: var(--radius);
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  line-height: 0.96;
+  font-weight: 400;
+}
+
+.font-ui {
+  font-family: var(--font-ui);
+}
+
+.font-mono-meta {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+}
+
+.font-zh-heading {
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+  line-height: 1.25;
+  text-transform: none;
+}
+
+.font-zh-heading-serif {
+  font-family: var(--font-serif);
+  letter-spacing: 0;
+  line-height: 1.28;
+  text-transform: none;
+}
+
+/* 跳过导航链接 */
+.skip-link {
+  position: fixed;
+  top: -100%;
+  left: 16px;
+  z-index: 120;
+  padding: 0.6rem 1rem;
+  background: var(--button-solid-bg);
+  color: var(--button-solid-text);
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  border: 1px solid var(--focus-ring);
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+/* 统一焦点样式 */
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.btn-solid {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.72rem 1.35rem;
+  background-color: var(--button-solid-bg);
+  color: var(--button-solid-text);
+  border: 1px solid var(--button-solid-bg);
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.72rem 1.35rem;
+  background-color: transparent;
+  color: var(--text-primary);
+  border: 1px solid var(--border-hairline);
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* 纹理层（不参与命中测试与布局） */
+.surface-grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  background-image: url("/assets/engravings/grain-texture.png");
+  background-repeat: repeat;
+  background-size: 128px 128px;
+}
+
+:root[data-theme="day"] .surface-grain {
+  opacity: 0;
+}
+
+:root[data-theme="night"] .surface-grain {
+  opacity: 0.035;
+}
+
+:root[data-theme="subcutis"] .surface-grain {
+  opacity: 0.025;
+}
+
+/* 切换主题瞬间禁止色值过渡，避免文字与卡片中途停留在低对比灰阶 */
+html.is-theme-switching *,
+html.is-theme-switching *::before,
+html.is-theme-switching *::after {
+  transition: none !important;
+}
+
+/* 减弱动态效果强制降级 */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+[hidden] {
+  display: none !important;
+}

@@ -26,11 +26,11 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         <div class="mb-6 p-4 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-sm">
           全站静态全文检索依赖浏览器启用 JavaScript（由本地 Pagefind
           索引驱动）。请启用 JavaScript 后重试，或直接浏览
-          <a href="/archive" class="underline">
+          <a href="/archive/" class="underline">
             时间归档
           </a>{" "}
           与{" "}
-          <a href="/blog" class="underline">
+          <a href="/blog/" class="underline">
             文章索引
           </a>
           。
@@ -78,7 +78,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   </section>
 
   <script>
-    import { runArchiveSearch } from "../lib/pagefind-client";
+    import { createSearchController } from "../lib/search-controller";
 
     const form = document.getElementById(
       "page-search-form",
@@ -92,81 +92,35 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     const statusEl = document.getElementById("page-search-status");
     const resultsEl = document.getElementById("page-search-results");
 
-    let seq = 0;
+    if (input && statusEl && resultsEl) {
+      const controller = createSearchController({
+        input,
+        clearBtn,
+        statusEl,
+        resultsEl,
+        limit: 25,
+        debounceMs: 160,
+        syncUrlQuery: true,
+        idleMessage: "输入关键词检索公开文章与项目。",
+        resultHeadingTag: "h2",
+        resultItemClass: "py-4",
+        resultTitleClass: "m-0 mb-1.5 text-lg font-medium",
+        resultExcerptClass: "m-0 text-sm text-[var(--text-muted)] leading-relaxed",
+        unavailableMessage:
+          "无法加载静态搜索索引（请确认已执行构建并生成 /pagefind/）。",
+      });
 
-    async function performSearch(raw: string, updateHistory = true) {
-      if (!statusEl || !resultsEl) return;
-      const query = raw.trim();
-      if (updateHistory) {
-        const nextUrl = query
-          ? `${window.location.pathname}?q=${encodeURIComponent(query)}`
-          : window.location.pathname;
-        window.history.replaceState(null, "", nextUrl);
+      form?.addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        void controller.runNow(input.value, true);
+      });
+
+      const initialQ =
+        new URLSearchParams(window.location.search).get("q") || "";
+      if (initialQ) {
+        input.value = initialQ;
+        void controller.runNow(initialQ, false);
       }
-
-      if (!query) {
-        resultsEl.innerHTML = "";
-        statusEl.textContent = "输入关键词检索公开文章与项目。";
-        return;
-      }
-
-      const id = ++seq;
-      statusEl.textContent = "SEARCHING...";
-      try {
-        const items = await runArchiveSearch(query, 25);
-        if (id !== seq) return;
-        resultsEl.innerHTML = "";
-        if (items.length === 0) {
-          statusEl.textContent = "NO RESULTS — 未找到匹配的公开文章或项目。";
-          return;
-        }
-        statusEl.textContent = `找到 ${items.length} 条匹配结果`;
-        for (const item of items) {
-          const li = document.createElement("li");
-          li.className = "py-4";
-          const a = document.createElement("a");
-          a.href = item.url;
-          a.className =
-            "block no-underline text-[var(--text-primary)] hover:underline";
-          const title = document.createElement("h2");
-          title.className = "m-0 mb-1.5 text-lg font-medium";
-          title.textContent = item.title;
-          const excerpt = document.createElement("p");
-          excerpt.className =
-            "m-0 text-sm text-[var(--text-muted)] leading-relaxed";
-          excerpt.innerHTML = item.excerptHtml;
-          a.append(title, excerpt);
-          li.appendChild(a);
-          resultsEl.appendChild(li);
-        }
-      } catch {
-        if (id !== seq) return;
-        resultsEl.innerHTML = "";
-        statusEl.textContent =
-          "无法加载静态搜索索引（请确认已执行构建并生成 /pagefind/）。";
-      }
-    }
-
-    form?.addEventListener("submit", (ev) => {
-      ev.preventDefault();
-      if (input) performSearch(input.value, true);
-    });
-
-    input?.addEventListener("input", () => {
-      performSearch(input.value, true);
-    });
-
-    clearBtn?.addEventListener("click", () => {
-      if (!input) return;
-      input.value = "";
-      performSearch("", true);
-      input.focus();
-    });
-
-    const initialQ = new URLSearchParams(window.location.search).get("q") || "";
-    if (initialQ && input) {
-      input.value = initialQ;
-      performSearch(initialQ, false);
     }
   </script>
 </BaseLayout>

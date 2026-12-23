@@ -1,5 +1,6 @@
 ---
-import { formatDateDot, type PublicPostEntry } from "../../lib/content";
+import ContentImage from "../shared/ContentImage.astro";
+import { formatDateDot, postUrl, type PublicPostEntry } from "../../lib/content";
 
 interface Props {
   posts: PublicPostEntry[];
@@ -80,13 +81,12 @@ const listPosts = posts.filter((p) => !featuredIds.has(p.id));
             data-featured="true"
             data-category={post.data.category}
           >
-            <img
+            <ContentImage
               src={post.data.cover}
               alt={post.data.coverAlt || post.data.title}
               loading="lazy"
-              decoding="async"
-              width="1200"
-              height="780"
+              width={1200}
+              height={780}
               class="writing-feature-cover block w-full aspect-[15/10] object-cover"
             />
 
@@ -109,7 +109,7 @@ const listPosts = posts.filter((p) => !featuredIds.has(p.id));
                     : "font-zh-heading text-xl md:text-2xl font-semibold",
                 ]}
               >
-                <a href={`/blog/${post.id}`} class="writing-feature-link">
+                <a href={postUrl(post.id)} class="writing-feature-link">
                   {post.data.title}
                 </a>
               </h3>
@@ -163,7 +163,7 @@ const listPosts = posts.filter((p) => !featuredIds.has(p.id));
                 ]}
               >
                 <a
-                  href={`/blog/${post.id}`}
+                  href={postUrl(post.id)}
                   class="no-underline hover:underline text-[var(--text-primary)]"
                 >
                   {post.data.title}
@@ -201,7 +201,7 @@ const listPosts = posts.filter((p) => !featuredIds.has(p.id));
     </div>
 
     <div class="mt-8">
-      <a href="/blog" class="hero-secondary-link" lang="en">
+      <a href="/blog/" class="hero-secondary-link" lang="en">
         <span class="hero-secondary-link-text">
           VIEW ALL POSTS <span aria-hidden="true">→</span>
         </span>

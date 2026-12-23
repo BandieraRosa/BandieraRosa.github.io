@@ -1,8 +1,8 @@
 ---
-import "katex/dist/katex.min.css";
 import { render } from "astro:content";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { getPublishedProjects } from "../../lib/content";
+import ContentImage from "../../components/shared/ContentImage.astro";
+import { getPublishedProjects, hasMathContent } from "../../lib/content";
 
 export async function getStaticPaths() {
   const projects = await getPublishedProjects();
@@ -14,18 +14,21 @@ export async function getStaticPaths() {
 
 const { project } = Astro.props;
 const { Content } = await render(project);
+const includeKatex = hasMathContent(project.body);
 ---
 
 <BaseLayout
   title={`${project.data.title} — Bandiera`}
   description={project.data.summary}
+  ogImage={`/og/project-${project.id}.png`}
+  includeKatex={includeKatex}
 >
   <article class="section-band border-b-0" data-pagefind-body>
     <div class="site-container">
       <header class="border-b border-[var(--border-hairline)] pb-8 mb-10">
         <div class="flex flex-wrap items-center gap-3 font-mono-meta text-xs text-[var(--text-muted)] mb-4">
           <a
-            href="/projects"
+            href="/projects/"
             class="no-underline hover:underline text-[var(--text-primary)]"
             lang="en"
           >
@@ -84,11 +87,12 @@ const { Content } = await render(project);
 
       {project.data.image && (
         <figure class="m-0 mb-10 border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-          <img
+          <ContentImage
             src={project.data.image}
             alt={project.data.imageAlt || project.data.title}
-            width="1200"
-            height="675"
+            loading="eager"
+            width={1200}
+            height={675}
             class="block w-full h-auto max-h-[540px] object-cover"
           />
           {project.data.imageCaption && (

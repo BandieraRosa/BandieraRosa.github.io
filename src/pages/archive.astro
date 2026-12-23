@@ -3,6 +3,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import {
   formatDateDot,
   getPublishedPosts,
+  postUrl,
   type PublicPostEntry,
 } from "../lib/content";
 
@@ -70,7 +71,7 @@ const years = Array.from(grouped.entries()).sort((a, b) => b[0] - a[0]);
                     </span>
                     <h3 class="m-0 text-base font-medium leading-snug break-words">
                       <a
-                        href={`/blog/${entry.id}`}
+                        href={postUrl(entry.id)}
                         class="no-underline hover:underline text-[var(--text-primary)]"
                       >
                         {entry.data.title}

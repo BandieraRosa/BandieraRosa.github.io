@@ -1,0 +1,54 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import PostRow from "../../components/blog/PostRow.astro";
+import { getAllTags, getPublishedPosts } from "../../lib/content";
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  const tags = getAllTags(posts);
+  return tags.map((tag) => ({
+    params: { tag },
+    props: {
+      tag,
+      posts: posts.filter((p) => p.data.tags.includes(tag)),
+    },
+  }));
+}
+
+const { tag, posts } = Astro.props;
+---
+
+<BaseLayout
+  title={`#${tag} — Bandiera`}
+  description={`标签「${tag}」下的公开文章列表。`}
+>
+  <section class="section-band border-b-0" data-pagefind-ignore="all">
+    <div class="site-container">
+      <header class="section-header-row">
+        <div>
+          <p
+            class="font-mono-meta uppercase m-0 text-[var(--accent-text)]"
+            lang="en"
+          >
+            <a href="/blog/" class="no-underline hover:underline text-inherit">
+              WRITING
+            </a>{" "}
+            / TAG
+          </p>
+          <h1 class="m-0 mt-2 text-3xl md:text-5xl font-semibold font-zh-heading">
+            #{tag}
+          </h1>
+        </div>
+        <span class="font-mono-meta text-xs text-[var(--text-muted)]" lang="en">
+          {posts.length} ENTRIES
+        </span>
+      </header>
+
+      <div>
+        {posts.map((post) => (
+          <PostRow post={post} />
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

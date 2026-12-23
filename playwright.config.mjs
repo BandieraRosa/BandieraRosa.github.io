@@ -1,4 +1,11 @@
+import fs from "node:fs";
 import { defineConfig } from "@playwright/test";
+
+const executablePath =
+  process.env.PLAYWRIGHT_EXECUTABLE_PATH ||
+  (fs.existsSync("/usr/bin/google-chrome")
+    ? "/usr/bin/google-chrome"
+    : undefined);
 
 export default defineConfig({
   testDir: "./tests",
@@ -9,7 +16,7 @@ export default defineConfig({
   use: {
     baseURL: "http://127.0.0.1:4329",
     launchOptions: {
-      executablePath: "/usr/bin/google-chrome",
+      ...(executablePath ? { executablePath } : {}),
       args: ["--no-sandbox"],
     },
   },

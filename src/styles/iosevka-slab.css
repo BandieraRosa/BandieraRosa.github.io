@@ -1,0 +1,29 @@
+@font-face {
+  font-family: "Iosevka Slab";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fonts/iosevka-slab/iosevka-slab-latin-400-normal.woff2")
+    format("woff2");
+  unicode-range: U+0020-007E, U+00A0-00B6, U+00B8-017F, U+2190-21FF;
+}
+
+@font-face {
+  font-family: "Iosevka Slab";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fonts/iosevka-slab/iosevka-slab-latin-400-italic.woff2")
+    format("woff2");
+  unicode-range: U+0020-007E, U+00A0-00B6, U+00B8-017F, U+2190-21FF;
+}
+
+@font-face {
+  font-family: "Iosevka Slab";
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url("../assets/fonts/iosevka-slab/iosevka-slab-latin-600-normal.woff2")
+    format("woff2");
+  unicode-range: U+0020-007E, U+00A0-00B6, U+00B8-017F, U+2190-21FF;
+}

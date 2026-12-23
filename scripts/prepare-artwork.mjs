@@ -26,14 +26,13 @@ import {
   PRINT_PRESETS,
   isValidPreset,
   normalizePreset,
-} from "../src/lib/dither-presets.mjs";
+} from "./artwork/dither-presets.mjs";
 import {
   renderIcarusLuminousGranularPlate,
   renderNessusNightPlate,
   renderRedonInfinityProofs,
   renderRedonAflameSpectralPlate,
-} from "../src/lib/plate-renderer.mjs";
-import { renderEditorialAssets } from "./render-editorial-plates.mjs";
+} from "./artwork/plate-renderer.mjs";
 
 function parseArtworkCliArgs(argv = process.argv.slice(2)) {
   let preset = null;
@@ -352,7 +351,7 @@ async function main() {
   }
 
   // 4. Night Folio：Odilon Redon《The Eye, Like a Strange Balloon, Mounts toward Infinity》（1882）
-  // 同步生成 Original Noir、Silver Negative、Lunar Print 三种连续灰阶校样（线上选用 Lunar Print）
+  // 仅向 public 输出线上选用的 Lunar Print 连续灰阶校样，避免未引用校样进入构建产物
   const redonInfinityCrop = { left: 66, top: 72, width: 1372, height: 1844 };
   const redonInfinityProofs = await renderRedonInfinityProofs({
     inputPath: redonBalloonPath,
@@ -360,7 +359,7 @@ async function main() {
     widths: [640, 960, 1280],
     outDir: OUT_DIR,
     outputBase: "redon-infinity",
-    proofs: ["noir", "negative", "lunar"],
+    proofs: ["lunar"],
   });
 
   // 5. Subcutis：Odilon Redon《Everywhere Eyeballs Are Aflame》（1888，CMA 1927.477.10）
@@ -386,10 +385,6 @@ async function main() {
   }
 
   const grainBytes = await generateGrainTexture();
-  const editorialAssets = await renderEditorialAssets({
-    rootDir: ROOT,
-    icarusMasterPath: icarusPath,
-  });
 
   console.log(
     JSON.stringify(
@@ -401,7 +396,6 @@ async function main() {
         herculesNight,
         redonInfinityProofs,
         subcutisAflame,
-        editorialAssets,
         grainBytes,
       },
       null,

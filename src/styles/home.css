@@ -1,0 +1,448 @@
+/* 仅首页引入：Hero、版画舞台、履历表、Interlude、Night Folio、隐藏热区 */
+.vermilion-hero-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("/assets/engravings/grain-texture.png");
+  background-repeat: repeat;
+  background-size: 128px 128px;
+  opacity: 0.018;
+  display: none;
+}
+
+:root[data-theme="day"] [data-palette="vermilion"] .vermilion-hero-grain {
+  display: block;
+}
+
+.hero-section {
+  position: relative;
+  overflow: clip;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.hero-stage {
+  min-height: calc(100svh - var(--nav-height));
+  min-height: calc(100dvh - var(--nav-height));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+:root[data-theme="night"] .hero-stage {
+  align-items: stretch;
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+}
+
+:root[data-theme="night"] .hero-grid {
+  grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
+  min-height: calc(100svh - var(--nav-height));
+  min-height: calc(100dvh - var(--nav-height));
+  align-items: center;
+  gap: clamp(1rem, 2.5vw, 2.75rem);
+}
+
+.hero-copy-col {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-block: clamp(2.5rem, 6dvh, 4.5rem) clamp(4.25rem, 8dvh, 5.75rem);
+  gap: 1.75rem;
+  pointer-events: none;
+}
+
+.hero-copy-col > div {
+  pointer-events: none;
+}
+
+.hero-title-day > span,
+.hero-title-night > span,
+.hero-copy-prose,
+.hero-cta-row {
+  width: fit-content;
+  max-width: 100%;
+  pointer-events: auto;
+}
+
+:root[data-theme="night"] .hero-copy-col {
+  justify-content: center;
+  padding-block: clamp(2.5rem, 6dvh, 4.5rem);
+  padding-right: 0;
+}
+
+.hero-copy-prose {
+  font-family: var(--font-serif);
+  max-width: min(100%, clamp(20rem, 29vw, 26.5rem));
+}
+
+:root[data-theme="night"] .hero-copy-prose {
+  max-width: min(100%, 31rem);
+}
+
+.hero-day-canvas {
+  position: relative;
+  width: 100%;
+}
+
+.icarus-day-caption {
+  margin: 0;
+  letter-spacing: 0.08em;
+}
+
+@media (min-width: 961px) {
+  .hero-day-bleed,
+  .icarus-day-figure {
+    position: static;
+    pointer-events: none;
+  }
+
+  .hero-day-canvas {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: clamp(-0.75rem, 0.4dvh, 0.5rem);
+    inset-inline-end: calc(-1 * clamp(40px, 5vw, 96px));
+    width: clamp(680px, 75vw, 1320px);
+    max-width: none;
+    pointer-events: none;
+  }
+
+  .icarus-day-caption {
+    position: absolute;
+    z-index: 2;
+    inset-block-end: clamp(1.25rem, 2.5dvh, 2rem);
+    inset-inline-start: max(
+      clamp(20px, 5vw, 72px),
+      calc((100% - var(--container-max)) / 2 + clamp(20px, 5vw, 72px))
+    );
+    pointer-events: auto;
+  }
+}
+
+.hero-art-col {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-block: clamp(1rem, 2.2vw, 1.75rem);
+  padding-left: 0;
+  border-left: 0;
+}
+
+:root[data-theme="night"] .hero-art-col {
+  padding-block: clamp(0.75rem, 1.5vw, 1.5rem);
+  padding-left: 0;
+  border-left: 0;
+  justify-content: flex-end;
+}
+
+.hercules-night-figure {
+  width: 100%;
+  max-width: min(
+    100%,
+    calc((100dvh - var(--nav-height) - 4.75rem) * 0.655),
+    590px
+  );
+  margin-inline: auto 0;
+}
+
+.hero-title {
+  font-size: clamp(4.25rem, 8.8vw, 8.5rem);
+  line-height: 0.92;
+  letter-spacing: -0.025em;
+  margin: 0.5rem 0 1.25rem;
+}
+
+:root[data-theme="night"] .hero-title {
+  font-size: clamp(3.65rem, 7.6vw, 7.4rem);
+  line-height: 0.94;
+}
+
+@media (min-width: 768px) {
+  .hero-title-night-step {
+    padding-inline-start: clamp(0.75rem, 3.2vw, 2.75rem);
+  }
+}
+
+.hero-title-italic {
+  font-style: italic;
+}
+
+.hero-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.35rem;
+  align-items: center;
+}
+
+.experience-whoami-card {
+  margin-top: 2.25rem;
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-surface);
+  padding: 1.1rem 1.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+:root[data-theme="night"] .interlude-section {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .hero-stage {
+    min-height: auto;
+    justify-content: flex-start;
+  }
+
+  .hero-grid,
+  :root[data-theme="night"] .hero-grid {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+
+  .hero-copy-col,
+  :root[data-theme="night"] .hero-copy-col {
+    padding-block: clamp(1.75rem, 4.5vw, 3rem) 1rem;
+    padding-right: 0;
+  }
+
+  .hero-copy-prose,
+  :root[data-theme="night"] .hero-copy-prose {
+    max-width: 32rem;
+  }
+
+  .hero-day-bleed {
+    margin-top: -0.25rem;
+  }
+
+  .icarus-day-figure {
+    position: relative;
+  }
+
+  .hero-day-canvas {
+    width: 112%;
+    margin-inline-start: 4%;
+    margin-inline-end: -16%;
+    margin-block-end: -10%;
+    pointer-events: none;
+  }
+
+  .icarus-day-caption {
+    position: relative;
+    z-index: 2;
+    padding-inline: clamp(20px, 4.5vw, 36px);
+    padding-block-end: 1.15rem;
+  }
+
+  .hero-art-col,
+  :root[data-theme="night"] .hero-art-col {
+    margin-right: 0;
+    padding-left: 0;
+    border-left: 0;
+    border-top: 0;
+    padding-top: 0.5rem;
+  }
+
+  .hercules-night-figure {
+    max-width: 100%;
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 767px) {
+  .hero-title,
+  :root[data-theme="night"] .hero-title {
+    font-size: clamp(2.85rem, 11vw, 4.25rem);
+  }
+
+  .icarus-day-caption {
+    padding-inline: clamp(16px, 5vw, 24px);
+  }
+}
+
+/* 履历编辑式表格 */
+.experience-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.experience-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 180px) minmax(200px, 280px) minmax(
+      0,
+      1fr
+    );
+  gap: 1.5rem;
+  padding-block: 1.4rem;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.experience-row:first-child {
+  border-top: 1px solid var(--border-hairline);
+}
+
+@media (max-width: 767px) {
+  .experience-row {
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
+  }
+}
+
+/* Ixion 整页级艺术印刷幅 */
+.interlude-section {
+  padding-block: clamp(3.5rem, 6.5vw, 5.75rem);
+}
+
+.interlude-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 26fr) minmax(0, 74fr);
+  align-items: center;
+  gap: clamp(1.5rem, 3.5vw, 3.5rem);
+}
+
+.interlude-plate-stage {
+  display: flex;
+  justify-content: center;
+}
+
+.ixion-folio-figure {
+  width: 100%;
+  max-width: min(100%, calc(100dvh - 4rem), 920px);
+  margin-inline: auto;
+}
+
+@media (max-width: 900px) {
+  .interlude-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ixion-folio-figure {
+    max-width: 100%;
+  }
+}
+
+/* Night Folio：Odilon Redon《Toward infinity》 */
+.night-folio-section {
+  display: none;
+  padding-block: clamp(3.5rem, 6.8vw, 6.25rem);
+  overflow: clip;
+}
+
+:root[data-theme="night"] .night-folio-section {
+  display: block;
+}
+
+.night-folio-landscape {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: center;
+  gap: clamp(1rem, 2.5vw, 2.5rem);
+}
+
+.night-folio-marginalia {
+  grid-column: 1 / 5;
+  grid-row: 1;
+  align-self: start;
+  padding-top: clamp(2rem, 5.5vw, 5rem);
+  position: relative;
+  z-index: 2;
+}
+
+.night-folio-plate-stage {
+  grid-column: 3 / 13;
+  grid-row: 1;
+  display: flex;
+  justify-content: flex-end;
+  position: relative;
+  z-index: 1;
+}
+
+.redon-infinity-figure {
+  width: min(100%, 740px);
+  margin-inline: auto 0;
+}
+
+.redon-infinity-caption {
+  margin: 0.65rem 0 0;
+  text-align: right;
+}
+
+@media (max-width: 900px) {
+  .night-folio-section {
+    padding-block: clamp(3.25rem, 7vw, 4.75rem);
+  }
+
+  .night-folio-landscape {
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+  }
+
+  .night-folio-marginalia,
+  .night-folio-plate-stage {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    padding-top: 0;
+  }
+
+  .redon-infinity-figure {
+    width: 100%;
+  }
+
+  .redon-infinity-caption {
+    text-align: left;
+  }
+}
+
+/* 夜间可选 Magnetic Tear（仅视觉层，不移动交互命中区） */
+.magnetic-visual-inner {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 隐藏热区 */
+.hidden-hotspot {
+  position: absolute;
+  pointer-events: auto;
+  cursor: default;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 44px;
+  min-height: 44px;
+  z-index: 12;
+}
+
+.hidden-hotspot:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  background-color: rgba(255, 248, 239, 0.14);
+}
+
+@keyframes suture-shear {
+  0% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  45% {
+    opacity: 0.72;
+    transform: translateX(-4px);
+  }
+
+  100% {
+    opacity: 0.2;
+    transform: translateX(6px);
+  }
+}
+
+.is-hotspot-shearing {
+  animation: suture-shear 180ms linear forwards;
+}

@@ -10,6 +10,7 @@ import {
   compilePrivateMarkdownDir,
   encryptVaultPayload,
 } from "../../scripts/encrypt-subcutis.mjs";
+import { sanitizeSubcutisHtmlNode } from "../../scripts/lib/subcutis-sanitize-node.mjs";
 
 if (!globalThis.crypto) {
   globalThis.crypto = webcrypto;
@@ -32,7 +33,7 @@ const { decryptSubcutisEnvelope } = await import(cryptoModUrl);
 
 const TEST_ITERS = 100_000;
 
-test("Node 加密与浏览器 Web Crypto 解密完整互通，且净化危险 HTML", async () => {
+test("Node 加密与浏览器 Web Crypto 解密完整互通，且 AST 白名单净化危险 HTML", async () => {
   const vault = compilePrivateMarkdownDir(
     path.resolve("tests/fixtures/private-synthetic"),
   );
@@ -54,6 +55,7 @@ test("Node 加密与浏览器 Web Crypto 解密完整互通，且净化危险 HT
   const decrypted = await decryptSubcutisEnvelope(
     envelope,
     "PassPhrase With Spaces! 2026",
+    { sanitizeHtml: sanitizeSubcutisHtmlNode },
   );
 
   assert.equal(decrypted.entries.length, 2);
@@ -66,19 +68,51 @@ test("Node 加密与浏览器 Web Crypto 解密完整互通，且净化危险 HT
   );
 });
 
+test("HTML5 AST 净化器拦截嵌套标签、实体编码与属性逃逸 XSS/mXSS 向量", () => {
+  const vectors = [
+    '<scr<script>ipt>alert(1)</script>',
+    '<a href="&#x6a;avascript:alert(1)">x</a>',
+    '<img src=x onerror=alert(1)>',
+    '<svg/onload=alert(1)>',
+    '<a title=">" href="javascript:alert(1)">y</a>',
+    '<style>body{display:none}</style><p>safe</p>',
+  ];
+
+  const out = vectors.map((v) => sanitizeSubcutisHtmlNode(v));
+  // HTML5 解析器将 <scr<script>ipt>...</script> 视为未知标签与闭合脚本标签并剥离，仅剩纯文本无任何标签
+  assert.ok(!out[0].includes("<script") && !out[0].includes("<"));
+  assert.ok(!out[1].toLowerCase().includes("javascript:"));
+  assert.ok(!out[2].includes("<img") && !out[2].includes("onerror"));
+  assert.ok(!out[3].includes("<svg") && !out[3].includes("onload"));
+  assert.ok(!out[4].toLowerCase().includes("javascript:") && !out[4].includes("title="));
+  assert.ok(!out[5].includes("<style") && out[5].includes("<p>safe</p>"));
+});
+
 test("口令不自动 trim 且区分大小写，错误口令必须拒绝解密", async () => {
   const vault = compilePrivateMarkdownDir(
     path.resolve("tests/fixtures/private-synthetic"),
   );
   const envelope = encryptVaultPayload(vault, " exact-pass ", TEST_ITERS);
 
-  const ok = await decryptSubcutisEnvelope(envelope, " exact-pass ");
+  const ok = await decryptSubcutisEnvelope(envelope, " exact-pass ", {
+    sanitizeHtml: sanitizeSubcutisHtmlNode,
+  });
   assert.equal(ok.entries.length, 2);
 
-  await assert.rejects(() => decryptSubcutisEnvelope(envelope, "exact-pass"));
-  await assert.rejects(() => decryptSubcutisEnvelope(envelope, " EXACT-PASS "));
   await assert.rejects(() =>
-    decryptSubcutisEnvelope(envelope, "wrong-passphrase"),
+    decryptSubcutisEnvelope(envelope, "exact-pass", {
+      sanitizeHtml: sanitizeSubcutisHtmlNode,
+    }),
+  );
+  await assert.rejects(() =>
+    decryptSubcutisEnvelope(envelope, " EXACT-PASS ", {
+      sanitizeHtml: sanitizeSubcutisHtmlNode,
+    }),
+  );
+  await assert.rejects(() =>
+    decryptSubcutisEnvelope(envelope, "wrong-passphrase", {
+      sanitizeHtml: sanitizeSubcutisHtmlNode,
+    }),
   );
 });
 
@@ -88,34 +122,41 @@ test("篡改密文、AAD 绑定参数或协议版本必须被拒绝", async () =
   );
   const envelope = encryptVaultPayload(vault, "strong-test-pass", TEST_ITERS);
 
-  // 1. 篡改密文字节
   const tamperedCt = structuredClone(envelope);
   const ctBuf = Buffer.from(tamperedCt.ciphertext, "base64");
   ctBuf[0] ^= 0xff;
   tamperedCt.ciphertext = ctBuf.toString("base64");
   await assert.rejects(() =>
-    decryptSubcutisEnvelope(tamperedCt, "strong-test-pass"),
+    decryptSubcutisEnvelope(tamperedCt, "strong-test-pass", {
+      sanitizeHtml: sanitizeSubcutisHtmlNode,
+    }),
   );
 
-  // 2. 篡改 AAD 绑定的迭代次数（保持仍在合法范围内）
   const tamperedIter = structuredClone(envelope);
   tamperedIter.kdf.iterations = TEST_ITERS + 1;
   await assert.rejects(() =>
-    decryptSubcutisEnvelope(tamperedIter, "strong-test-pass"),
+    decryptSubcutisEnvelope(tamperedIter, "strong-test-pass", {
+      sanitizeHtml: sanitizeSubcutisHtmlNode,
+    }),
   );
 
-  // 3. 篡改版本或超出迭代下限
   const badVersion = structuredClone(envelope);
   badVersion.version = 2;
   await assert.rejects(
-    () => decryptSubcutisEnvelope(badVersion, "strong-test-pass"),
+    () =>
+      decryptSubcutisEnvelope(badVersion, "strong-test-pass", {
+        sanitizeHtml: sanitizeSubcutisHtmlNode,
+      }),
     /不支持的协议版本/,
   );
 
   const weakIter = structuredClone(envelope);
   weakIter.kdf.iterations = 1000;
   await assert.rejects(
-    () => decryptSubcutisEnvelope(weakIter, "strong-test-pass"),
+    () =>
+      decryptSubcutisEnvelope(weakIter, "strong-test-pass", {
+        sanitizeHtml: sanitizeSubcutisHtmlNode,
+      }),
     /超出安全边界/,
   );
 });

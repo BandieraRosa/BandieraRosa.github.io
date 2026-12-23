@@ -1,0 +1,48 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import PostRow from "../../components/blog/PostRow.astro";
+import { getPublishedPosts } from "../../lib/content";
+
+const posts = (await getPublishedPosts()).filter(
+  (p) => p.data.category === "tech",
+);
+---
+
+<BaseLayout
+  title="Tech Notes — Bandiera"
+  description="公开工程技术笔记、算法推导与机器人系统归档。"
+>
+  <section class="section-band border-b-0" data-pagefind-ignore="all">
+    <div class="site-container">
+      <header class="section-header-row">
+        <div>
+          <p
+            class="font-mono-meta uppercase m-0 text-[var(--accent-text)]"
+            lang="en"
+          >
+            <a href="/blog/" class="no-underline hover:underline text-inherit">
+              WRITING
+            </a>{" "}
+            / TECH
+          </p>
+          <h1 class="section-heading-display" lang="en">
+            Tech notes.
+          </h1>
+        </div>
+        <span class="font-mono-meta text-xs text-[var(--text-muted)]" lang="en">
+          {posts.length} ENTRIES
+        </span>
+      </header>
+
+      {posts.length === 0 ? (
+        <p class="text-[var(--text-muted)] m-0">暂无已发布技术笔记。</p>
+      ) : (
+        <div>
+          {posts.map((post) => (
+            <PostRow post={post} />
+          ))}
+        </div>
+      )}
+    </div>
+  </section>
+</BaseLayout>

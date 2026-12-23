@@ -7,6 +7,15 @@ import { VaultReaderController } from "./VaultReader";
 type VaultState =
   "LOCKED" | "FETCHING" | "VERIFYING" | "UNLOCKED_INDEX" | "UNLOCKED_READER";
 
+function ensureSubcutisFullFonts(): void {
+  if (document.querySelector('link[data-subcutis-fonts="true"]')) return;
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = "/assets/fonts/subcutis-lxgw.css";
+  link.dataset.subcutisFonts = "true";
+  document.head.appendChild(link);
+}
+
 export function initSubcutisApp(): void {
   const gateRoot = document.getElementById("subcutis-gate-root");
   const readerRoot = document.getElementById("subcutis-vault-root");
@@ -81,6 +90,7 @@ export function initSubcutisApp(): void {
         );
         vaultData = decrypted;
         state = "UNLOCKED_INDEX";
+        ensureSubcutisFullFonts();
 
         if (window.location.pathname !== siteConfig.vaultPath) {
           window.history.replaceState(null, "", siteConfig.vaultPath);

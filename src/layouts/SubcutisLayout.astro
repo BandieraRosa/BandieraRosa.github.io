@@ -1,9 +1,8 @@
 ---
 import "../styles/fonts-subcutis.css";
 import "../styles/tokens.css";
-import "../styles/typography.css";
-import "../styles/layout.css";
-import "../styles/effects.css";
+import "../styles/base.css";
+import "../styles/subcutis.css";
 
 interface Props {
   title?: string;
@@ -19,6 +18,12 @@ const { title = "SUBCUTIS // VERIFY" } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"
+    />
+    <link rel="stylesheet" href="/assets/fonts/cjk-subset.css" />
     <title>{title}</title>
   </head>
   <body class="subcutis-shell" data-pagefind-ignore="all">

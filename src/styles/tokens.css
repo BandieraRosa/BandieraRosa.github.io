@@ -112,13 +112,15 @@
 }
 
 :root {
-  --font-display: "Instrument Serif", "Cormorant Garamond", Georgia, serif;
-  --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Instrument Serif", Georgia, serif;
+  --font-ui:
+    "Iosevka Slab", "Zhuque Fangsong", ui-monospace, SFMono-Regular, monospace;
   --font-mono:
-    "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+    "Iosevka Slab", "Zhuque Fangsong", ui-monospace, SFMono-Regular, monospace;
   --font-sans:
-    "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-serif: "Source Serif 4", "Noto Serif SC", Georgia, serif;
+    "Iosevka Slab", "Zhuque Fangsong", -apple-system, BlinkMacSystemFont,
+    sans-serif;
+  --font-serif: "LXGW WenKai Mono", Georgia, serif;
 
   --container-max: 1440px;
   --gutter-desktop: 24px;

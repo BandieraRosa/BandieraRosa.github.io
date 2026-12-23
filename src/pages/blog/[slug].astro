@@ -1,20 +1,29 @@
 ---
 import { render } from "astro:content";
 import ArticleLayout from "../../layouts/ArticleLayout.astro";
-import { getPublishedPosts } from "../../lib/content";
+import {
+  estimateReadingStats,
+  getPublishedPosts,
+  getSeriesContext,
+  hasMathContent,
+} from "../../lib/content";
 
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
   return posts.map((post) => ({
     params: { slug: post.id },
-    props: { post },
+    props: { post, allPosts: posts },
   }));
 }
 
-const { post } = Astro.props;
+const { post, allPosts } = Astro.props;
 const { Content, headings } = await render(post);
 const showToc =
   post.data.toc !== undefined ? post.data.toc : post.data.category === "tech";
+const includeKatex =
+  post.data.math !== undefined ? post.data.math : hasMathContent(post.body);
+const readingStats = estimateReadingStats(post.body);
+const seriesCtx = getSeriesContext(allPosts, post);
 ---
 
 <ArticleLayout
@@ -27,6 +36,9 @@ const showToc =
   slug={post.id}
   headings={headings}
   showToc={showToc}
+  includeKatex={includeKatex}
+  readingStats={readingStats}
+  seriesCtx={seriesCtx}
 >
   <Content />
 </ArticleLayout>

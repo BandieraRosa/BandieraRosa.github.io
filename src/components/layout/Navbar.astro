@@ -10,7 +10,10 @@ const { currentPath } = Astro.props;
 const normPath = currentPath.replace(/\/+$/, "") || "/";
 const isProjects =
   normPath === "/projects" || normPath.startsWith("/projects/");
-const isBlog = normPath === "/blog" || normPath.startsWith("/blog/");
+const isBlog =
+  normPath === "/blog" ||
+  normPath.startsWith("/blog/") ||
+  normPath.startsWith("/tags/");
 const isArchive = normPath === "/archive";
 ---
 
@@ -27,7 +30,7 @@ const isArchive = normPath === "/archive";
 
     <nav class="nav-desktop" aria-label="主导航">
       <a
-        href="/projects"
+        href="/projects/"
         class="nav-item-link"
         lang="en"
         aria-current={isProjects ? "page" : undefined}
@@ -38,7 +41,7 @@ const isArchive = normPath === "/archive";
       <div class="nav-dropdown-wrapper" data-writing-dropdown>
         <div class="inline-flex items-center gap-1">
           <a
-            href="/blog"
+            href="/blog/"
             class="nav-item-link"
             lang="en"
             aria-current={isBlog ? "page" : undefined}
@@ -63,15 +66,15 @@ const isArchive = normPath === "/archive";
           aria-label="写作分类导航"
           hidden
         >
-          <a href="/blog" class="nav-mega-link" lang="en">
+          <a href="/blog/" class="nav-mega-link" lang="en">
             <span>ALL WRITING</span>
             <span aria-hidden="true">→</span>
           </a>
-          <a href="/blog?category=tech" class="nav-mega-link" lang="en">
+          <a href="/blog/tech/" class="nav-mega-link" lang="en">
             <span>TECH NOTES</span>
             <span aria-hidden="true">→</span>
           </a>
-          <a href="/blog?category=essay" class="nav-mega-link" lang="en">
+          <a href="/blog/essay/" class="nav-mega-link" lang="en">
             <span>ESSAYS</span>
             <span aria-hidden="true">→</span>
           </a>
@@ -79,7 +82,7 @@ const isArchive = normPath === "/archive";
       </div>
 
       <a
-        href="/archive"
+        href="/archive/"
         class="nav-item-link"
         lang="en"
         aria-current={isArchive ? "page" : undefined}
@@ -88,7 +91,7 @@ const isArchive = normPath === "/archive";
       </a>
 
       <a
-        href="/search"
+        href="/search/"
         class="nav-item-link js-open-search"
         aria-haspopup="dialog"
         aria-controls="search-modal"
@@ -106,7 +109,7 @@ const isArchive = normPath === "/archive";
 
     <div class="nav-mobile-controls">
       <a
-        href="/search"
+        href="/search/"
         class="nav-item-link js-open-search"
         aria-haspopup="dialog"
         aria-controls="search-modal"
@@ -137,34 +140,30 @@ const isArchive = normPath === "/archive";
   >
     <ul class="list-none m-0 p-0 flex flex-col gap-3">
       <li class="border-b border-[var(--border-hairline)] pb-3">
-        <a href="/projects" class="nav-item-link text-base" lang="en">
+        <a href="/projects/" class="nav-item-link text-base" lang="en">
           PROJECTS
         </a>
       </li>
       <li class="border-b border-[var(--border-hairline)] pb-3 flex flex-col gap-2">
-        <a href="/blog" class="nav-item-link text-base" lang="en">
+        <a href="/blog/" class="nav-item-link text-base" lang="en">
           WRITING — ALL
         </a>
         <div class="flex gap-4 pl-3">
-          <a href="/blog?category=tech" class="nav-item-link text-xs" lang="en">
+          <a href="/blog/tech/" class="nav-item-link text-xs" lang="en">
             TECH NOTES
           </a>
-          <a
-            href="/blog?category=essay"
-            class="nav-item-link text-xs"
-            lang="en"
-          >
+          <a href="/blog/essay/" class="nav-item-link text-xs" lang="en">
             ESSAYS
           </a>
         </div>
       </li>
       <li class="border-b border-[var(--border-hairline)] pb-3">
-        <a href="/archive" class="nav-item-link text-base" lang="en">
+        <a href="/archive/" class="nav-item-link text-base" lang="en">
           ARCHIVE
         </a>
       </li>
       <li class="border-b border-[var(--border-hairline)] pb-3">
-        <a href="/search" class="nav-item-link text-base" lang="en">
+        <a href="/search/" class="nav-item-link text-base" lang="en">
           SEARCH
         </a>
       </li>

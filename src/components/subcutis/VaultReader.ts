@@ -2,6 +2,7 @@ import type {
   SubcutisEntry,
   SubcutisVaultData,
 } from "../../lib/subcutis-protocol";
+import { computeReadingProgress } from "../../lib/reading-progress";
 
 export interface ReaderCallbacks {
   onLockExit: () => void;
@@ -155,13 +156,6 @@ export class VaultReaderController {
 
   private updateProgress(): void {
     if (this.root.hidden || this.readerView.hidden) return;
-    const rect = this.entryBodyEl.getBoundingClientRect();
-    const total = Math.max(
-      1,
-      this.entryBodyEl.scrollHeight - window.innerHeight * 0.65,
-    );
-    const passed = Math.max(0, -rect.top + window.innerHeight * 0.25);
-    const pct = Math.min(100, Math.max(0, (passed / total) * 100));
-    this.progressEl.value = pct;
+    this.progressEl.value = computeReadingProgress(this.entryBodyEl);
   }
 }

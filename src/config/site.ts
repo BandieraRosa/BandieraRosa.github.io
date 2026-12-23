@@ -41,6 +41,8 @@ export interface SiteConfig {
   };
   waline: {
     serverUrl: string;
+    clientJsUrl: string;
+    clientCssUrl: string;
   };
 }
 
@@ -48,10 +50,10 @@ export const siteConfig: SiteConfig = {
   brand: "Bandiera",
   title: "Bandiera — Personal Archive & Engineering Notes",
   description:
-    "个人展示与双轨写作归档：工程系统、底层技术笔记与随笔。（当前为示例占位配置，上线前请替换为真实个人资料）",
+    "Bandiera（唐志明）的个人静态展示站与双轨写作归档：机器人软件开发、状态估计与控制算法笔记及随笔。",
   siteUrl: import.meta.env.SITE || "https://bandierarosa.github.io",
-  gatePath: "/suture",
-  vaultPath: "/subcutis",
+  gatePath: "/suture/",
+  vaultPath: "/subcutis/",
   vaultCiphertextPath: "/subcutis-vault.enc.json",
   autoLockHiddenMs: 5 * 60 * 1000,
   hero: {
@@ -60,7 +62,7 @@ export const siteConfig: SiteConfig = {
     headlineLines: ["Noon", "without", "end."],
     nightHeadlineLines: ["Worn too", "close to", "the skin."],
     identityLine: "唐志明 / 机器人软件开发",
-    technicalFocus: "Placeholder for technical focus",
+    technicalFocus: "机器人算法与工程实践 · 状态估计 / 控制系统 / ROS 2",
   },
   experience: [
     {
@@ -82,14 +84,14 @@ export const siteConfig: SiteConfig = {
       period: "2024 — 2028",
       role: "软件工程 本科",
       organization: "青岛大学",
-      highlights: [""],
+      highlights: [],
     },
   ],
   whoami: {
-    handle: "bandiera [placeholder]",
-    role: "Systems / Robotics / Compiler Tooling Engineer",
-    location: "Shanghai / Remote [Placeholder]",
-    focus: ["C++20", "Rust", "TypeScript", "CUDA", "Distributed Systems"],
+    handle: "BandieraRosa",
+    role: "Robotics & Algorithm Engineer",
+    location: "Qingdao, CN",
+    focus: ["C++", "ROS 2", "State Estimation", "Control", "Robotics"],
   },
   contact: {
     email: "bandierarosa307@gmail.com",
@@ -103,5 +105,11 @@ export const siteConfig: SiteConfig = {
   },
   waline: {
     serverUrl: import.meta.env.PUBLIC_WALINE_SERVER_URL || "",
+    clientJsUrl:
+      import.meta.env.PUBLIC_WALINE_CLIENT_JS_URL ||
+      "https://unpkg.com/@waline/client@3.5.7/dist/waline.js",
+    clientCssUrl:
+      import.meta.env.PUBLIC_WALINE_CLIENT_CSS_URL ||
+      "https://unpkg.com/@waline/client@3.5.7/dist/waline.css",
   },
 };

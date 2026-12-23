@@ -13,9 +13,15 @@ function toArrayBuffer(view: Uint8Array): ArrayBuffer {
   return copy.buffer;
 }
 
+export interface DecryptOptions {
+  /** 允许在 Node 单测中注入基于 HTML5 AST 的净化函数；浏览器端默认使用原生 DOMParser 白名单净化。 */
+  sanitizeHtml?: (html: string) => string;
+}
+
 export async function decryptSubcutisEnvelope(
   rawEnvelope: unknown,
   passphrase: string,
+  options: DecryptOptions = {},
 ): Promise<SubcutisVaultData> {
   if (!globalThis.isSecureContext || !globalThis.crypto?.subtle) {
     throw new Error("INSECURE_CONTEXT");
@@ -24,6 +30,8 @@ export async function decryptSubcutisEnvelope(
   if (typeof passphrase !== "string" || passphrase.length === 0) {
     throw new Error("EMPTY_PASSPHRASE");
   }
+
+  const sanitizeHtml = options.sanitizeHtml ?? sanitizeSubcutisHtml;
 
   const { envelope, saltBytes, ivBytes, ciphertextBytes } =
     validateEnvelope(rawEnvelope);
@@ -76,12 +84,12 @@ export async function decryptSubcutisEnvelope(
     );
     const parsed = validateVaultPayload(JSON.parse(jsonText));
 
-    // 客户端渲染前再次通过白名单净化 HTML
+    // 客户端渲染前再次通过 HTML5 AST/DOM 白名单净化 HTML
     return {
       ...parsed,
       entries: parsed.entries.map((entry) => ({
         ...entry,
-        html: sanitizeSubcutisHtml(entry.html),
+        html: sanitizeHtml(entry.html),
       })),
     };
   } finally {

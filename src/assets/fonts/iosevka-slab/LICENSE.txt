@@ -1,0 +1,5 @@
+Iosevka Slab Webfont Subsets (v34.9.2)
+Upstream: https://github.com/be5invis/Iosevka
+Copyright (c) 2015-2026 Belleve Invis (be5invis)
+Licensed under the SIL Open Font License, Version 1.1 (SIL OFL 1.1).
+https://openfontlicense.org/

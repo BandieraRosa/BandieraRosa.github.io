@@ -1,5 +1,6 @@
 ---
-import type { ProjectEntry } from "../../lib/content";
+import ContentImage from "../shared/ContentImage.astro";
+import { projectUrl, type ProjectEntry } from "../../lib/content";
 
 interface Props {
   project: ProjectEntry;
@@ -12,16 +13,15 @@ const Heading = headingTag;
 const numLabel = `NO. ${String(project.data.order || index + 1).padStart(2, "0")}`;
 ---
 
-<article class="case-study project-card" data-magnetic-zone>
+<article class="case-study">
   {project.data.image && (
     <figure class="case-study-media m-0">
-      <img
+      <ContentImage
         src={project.data.image}
         alt={project.data.imageAlt || project.data.title}
         loading="lazy"
-        decoding="async"
-        width="1200"
-        height="750"
+        width={1200}
+        height={750}
         class="block w-full aspect-[16/10] object-cover"
       />
     </figure>
@@ -36,7 +36,7 @@ const numLabel = `NO. ${String(project.data.order || index + 1).padStart(2, "0")
     </div>
 
     <Heading class="case-study-title m-0 text-xl md:text-2xl font-semibold leading-snug">
-      <a href={`/projects/${project.id}`} class="case-study-link">
+      <a href={projectUrl(project.id)} class="case-study-link">
         {project.data.title}
         <span aria-hidden="true" class="case-study-arrow">
           →

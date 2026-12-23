@@ -16,7 +16,7 @@ import {
   validateEnvelope,
   validateVaultPayload,
 } from "../src/lib/subcutis-protocol.ts";
-import { sanitizeSubcutisHtml } from "../src/lib/subcutis-markdown.ts";
+import { sanitizeSubcutisHtmlNode } from "./lib/subcutis-sanitize-node.mjs";
 
 const ROOT = process.cwd();
 
@@ -92,7 +92,7 @@ export function compilePrivateMarkdownDir(sourceDir) {
     const raw = fs.readFileSync(fullPath, "utf8");
     const parsed = parseFrontmatter(raw, fullPath);
     const rawHtml = renderer.parse(parsed.body, { async: false });
-    const safeHtml = sanitizeSubcutisHtml(rawHtml);
+    const safeHtml = sanitizeSubcutisHtmlNode(rawHtml);
     const id = file.replace(/\.md$/, "");
     return {
       id,

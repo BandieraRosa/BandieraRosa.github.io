@@ -1,9 +1,8 @@
 ---
 import "../styles/fonts-public.css";
 import "../styles/tokens.css";
-import "../styles/typography.css";
-import "../styles/layout.css";
-import "../styles/effects.css";
+import "../styles/base.css";
+import "../styles/public-chrome.css";
 
 import Navbar from "../components/layout/Navbar.astro";
 import Footer from "../components/layout/Footer.astro";
@@ -14,6 +13,11 @@ interface Props {
   title?: string;
   description?: string;
   ogType?: "website" | "article";
+  ogImage?: string;
+  publishedTime?: string;
+  modifiedTime?: string;
+  jsonLd?: Record<string, unknown>;
+  includeKatex?: boolean;
   bodyClass?: string;
   noindex?: boolean;
 }
@@ -22,12 +26,21 @@ const {
   title = siteConfig.title,
   description = siteConfig.description,
   ogType = "website",
+  ogImage = "/og/default.png",
+  publishedTime,
+  modifiedTime,
+  jsonLd,
+  includeKatex = false,
   bodyClass = "",
   noindex = false,
 } = Astro.props;
 
 const canonicalUrl = new URL(Astro.url.pathname, siteConfig.siteUrl).toString();
+const ogImageUrl = new URL(ogImage, siteConfig.siteUrl).toString();
 const cfBeaconToken = siteConfig.analytics.cloudflareBeaconToken;
+const safeJsonLd = jsonLd
+  ? JSON.stringify(jsonLd).replaceAll("<", "\\u003c")
+  : null;
 ---
 
 <!doctype html>
@@ -36,6 +49,10 @@ const cfBeaconToken = siteConfig.analytics.cloudflareBeaconToken;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/assets/fonts/cjk-subset.css" />
+    {includeKatex && (
+      <link rel="stylesheet" href="/assets/katex/katex.min.css" />
+    )}
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrl} />
@@ -51,6 +68,20 @@ const cfBeaconToken = siteConfig.analytics.cloudflareBeaconToken;
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+    {publishedTime && (
+      <meta property="article:published_time" content={publishedTime} />
+    )}
+    {modifiedTime && (
+      <meta property="article:modified_time" content={modifiedTime} />
+    )}
+    {safeJsonLd && (
+      <script type="application/ld+json" set:html={safeJsonLd} />
+    )}
 
     <!-- 首屏绘制前同步完成主题判定，避免 FOUC -->
     <script is:inline>
@@ -100,6 +131,6 @@ const cfBeaconToken = siteConfig.analytics.cloudflareBeaconToken;
     <Footer />
     <SearchModal />
 
-    <script src="../scripts/public-shell.ts"></script>
+    <script src="../scripts/core-shell.ts"></script>
   </body>
 </html>

@@ -6,7 +6,7 @@ interface Props {
 }
 
 const { slug } = Astro.props;
-const serverUrl = siteConfig.waline.serverUrl;
+const { serverUrl, clientJsUrl, clientCssUrl } = siteConfig.waline;
 ---
 
 {serverUrl ? (
@@ -30,7 +30,9 @@ const serverUrl = siteConfig.waline.serverUrl;
     <div
       id="waline-mount"
       data-server-url={serverUrl}
-      data-path={`/blog/${slug}`}
+      data-client-js-url={clientJsUrl}
+      data-client-css-url={clientCssUrl}
+      data-path={`/blog/${slug}/`}
     ></div>
     <p
       id="waline-fallback"
@@ -43,26 +45,36 @@ const serverUrl = siteConfig.waline.serverUrl;
       const fallback = document.getElementById("waline-fallback");
       if (mount && mount.dataset.serverUrl) {
         const serverURL = mount.dataset.serverUrl.replace(/\/+$/, "");
-        const style = document.createElement("link");
-        style.rel = "stylesheet";
-        style.href = `${serverURL}/waline.css`;
-        style.onerror = () => fallback?.classList.remove("hidden");
-        document.head.appendChild(style);
+        const clientJsUrl = mount.dataset.clientJsUrl || "";
+        const clientCssUrl = mount.dataset.clientCssUrl || "";
 
-        import(/* @vite-ignore */ `${serverURL}/waline.js`)
-          .then((mod) => {
-            if (typeof mod.init === "function") {
-              mod.init({
-                el: "#waline-mount",
-                serverURL,
-                path: mount.dataset.path || window.location.pathname,
-                dark: 'html[data-theme="night"]',
-              });
-            }
-          })
-          .catch(() => {
-            fallback?.classList.remove("hidden");
-          });
+        if (clientCssUrl) {
+          const style = document.createElement("link");
+          style.rel = "stylesheet";
+          style.href = clientCssUrl;
+          style.crossOrigin = "anonymous";
+          style.onerror = () => fallback?.classList.remove("hidden");
+          document.head.appendChild(style);
+        }
+
+        if (clientJsUrl) {
+          import(/* @vite-ignore */ clientJsUrl)
+            .then((mod) => {
+              if (typeof mod.init === "function") {
+                mod.init({
+                  el: "#waline-mount",
+                  serverURL,
+                  path: mount.dataset.path || window.location.pathname,
+                  dark: 'html[data-theme="night"]',
+                });
+              }
+            })
+            .catch(() => {
+              fallback?.classList.remove("hidden");
+            });
+        } else {
+          fallback?.classList.remove("hidden");
+        }
       }
     </script>
   </section>

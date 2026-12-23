@@ -1,4 +1,5 @@
 ---
+import "../styles/home.css";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Hero from "../components/home/Hero.astro";
 import SelectedProjects from "../components/home/SelectedProjects.astro";
@@ -7,17 +8,29 @@ import RecentWriting from "../components/home/RecentWriting.astro";
 import ArtInterlude from "../components/home/ArtInterlude.astro";
 import NightFolio from "../components/home/NightFolio.astro";
 import { siteConfig } from "../config/site";
-import { getPublishedPosts, getPublishedProjects } from "../lib/content";
+import {
+  getHomeRecentPosts,
+  getPublishedPosts,
+  getPublishedProjects,
+} from "../lib/content";
 
 const [projects, posts] = await Promise.all([
   getPublishedProjects(),
   getPublishedPosts(),
 ]);
 
-const recentPosts = posts.slice(0, siteConfig.writingHomeLimit);
+const recentPosts = getHomeRecentPosts(posts, siteConfig.writingHomeLimit);
+const personJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: siteConfig.contact.copyrightOwner,
+  url: siteConfig.siteUrl,
+  sameAs: [siteConfig.contact.githubUrl],
+  jobTitle: siteConfig.whoami.role,
+};
 ---
 
-<BaseLayout bodyClass="is-home-hero-visible">
+<BaseLayout bodyClass="is-home-hero-visible" jsonLd={personJsonLd}>
   <div data-pagefind-body>
     <Hero />
     <SelectedProjects projects={projects} />
@@ -26,4 +39,6 @@ const recentPosts = posts.slice(0, siteConfig.writingHomeLimit);
     <ArtInterlude />
     <NightFolio />
   </div>
+
+  <script src="../scripts/home-choreography.ts"></script>
 </BaseLayout>

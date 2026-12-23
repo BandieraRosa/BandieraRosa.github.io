@@ -27,15 +27,27 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install font subsetting tools
+        run: |
+          python -m venv .venv-fonts
+          .venv-fonts/bin/pip install --upgrade pip
+          .venv-fonts/bin/pip install fonttools brotli
       - run: pnpm install --frozen-lockfile
-      - run: pnpm run check
-      - run: pnpm run test:crypto
-      - name: Build static site
+      - name: Run Agent-First publish checks and build
         env:
           SITE_URL: ${{ vars.SITE_URL || 'https://bandierarosa.github.io' }}
           PUBLIC_WALINE_SERVER_URL: ${{ vars.PUBLIC_WALINE_SERVER_URL }}
+          PUBLIC_WALINE_CLIENT_JS_URL: ${{ vars.PUBLIC_WALINE_CLIENT_JS_URL }}
+          PUBLIC_WALINE_CLIENT_CSS_URL: ${{ vars.PUBLIC_WALINE_CLIENT_CSS_URL }}
           PUBLIC_CF_BEACON_TOKEN: ${{ vars.PUBLIC_CF_BEACON_TOKEN }}
-        run: pnpm run build
+        run: pnpm run publish:check
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install chromium --with-deps
+      - name: Run E2E and WCAG 2.2 AA verification
+        run: pnpm run test:e2e
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

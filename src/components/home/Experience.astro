@@ -38,16 +38,22 @@ import { siteConfig } from "../../config/site";
               {item.organization}
             </p>
           </div>
-          <ul class="list-none m-0 p-0 flex flex-col gap-1.5 text-sm leading-relaxed">
-            {item.highlights.map((hl) => (
-              <li class="flex gap-2">
-                <span aria-hidden="true" class="text-[var(--text-muted)]">
-                  —
-                </span>
-                <span>{hl}</span>
-              </li>
-            ))}
-          </ul>
+          {item.highlights.filter((hl) => hl.trim().length > 0).length > 0 ? (
+            <ul class="list-none m-0 p-0 flex flex-col gap-1.5 text-sm leading-relaxed">
+              {item.highlights
+                .filter((hl) => hl.trim().length > 0)
+                .map((hl) => (
+                  <li class="flex gap-2">
+                    <span aria-hidden="true" class="text-[var(--text-muted)]">
+                      —
+                    </span>
+                    <span>{hl}</span>
+                  </li>
+                ))}
+            </ul>
+          ) : (
+            <div aria-hidden="true"></div>
+          )}
         </article>
       ))}
     </div>
